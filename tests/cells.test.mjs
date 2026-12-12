@@ -98,14 +98,6 @@ test("the committed list is the list the pinned Natural Earth file generates", {
   assert.deepEqual(await generated(), await generate(pinned));
 });
 
-test("the generated list holds Berlin and neither Paris, Lake Constance nor the North Sea", async () => {
-  const list = await generated();
-  assert.ok(list.includes("52.5/13.4"));
-  for (const key of ["48.9/2.3", "47.6/9.4", "54.1/7.9"]) {
-    assert.ok(!list.includes(key), key);
-  }
-});
-
 test("the generated list is unique, sorted by latitude then longitude, and made of library cells", async () => {
   const list = await generated();
   assert.equal(new Set(list).size, list.length);

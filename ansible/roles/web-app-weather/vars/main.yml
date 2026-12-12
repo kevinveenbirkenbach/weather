@@ -2,11 +2,12 @@
 application_id: "web-app-weather"
 domain: "{{ lookup('domain', application_id) }}"
 WEATHER_CDN: "{{ lookup('cdn', application_id) }}"
-WEATHER_MODULES: "{{ lookup('ansible.builtin.file', 'modules.json') | from_json }}"
-WEATHER_SOURCE: "javascript"
+WEATHER_FILES: "{{ lookup('path_absolute', 'roles/web-app-weather/files') }}"
+WEATHER_MODULES: "{{ lookup('ansible.builtin.file', [WEATHER_FILES, 'modules.json'] | path_join) | from_json }}"
+WEATHER_SOURCE: "{{ [WEATHER_FILES, 'javascript'] | path_join }}"
 WEATHER_ENTRY: "{{ WEATHER_MODULES | selectattr('entry', 'defined') | map(attribute='dest') | first }}"
 WEATHER_STYLESHEET: "index.css"
-WEATHER_RELEASE: "{{ (query('ansible.builtin.file', *(WEATHER_MODULES | map(attribute='src') | map('regex_replace', '^', WEATHER_SOURCE ~ '/') | list + [WEATHER_STYLESHEET])) | join('\n') | hash('sha256'))[:12] }}"
+WEATHER_RELEASE: "{{ (query('ansible.builtin.file', *(WEATHER_MODULES | map(attribute='src') | map('regex_replace', '^', WEATHER_SOURCE ~ '/') | list + [[WEATHER_FILES, WEATHER_STYLESHEET] | path_join])) | join('\n') | hash('sha256'))[:12] }}"
 WEATHER_VERSIONED: "((?:\\bfrom|\\bimport\\(|\\bsrc=|\\bhref=)\\s*[\"'])([^\"'?]+\\.(?:js|css))([\"'])"
 WEATHER_STAMP: "\\1\\2?v={{ WEATHER_RELEASE }}\\3"
 WEATHER_PAGE_CONFIG: "{{ {'latitude': WEATHER_LATITUDE | float, 'longitude': WEATHER_LONGITUDE | float} if (WEATHER_LATITUDE | string | length > 0 and WEATHER_LONGITUDE | string | length > 0) else {} }}"
@@ -25,7 +26,7 @@ WEATHER_IGNORED_HEADERS: [Cache-Control, Expires, Set-Cookie, Vary, X-Accel-Expi
 WEATHER_QUOTA_PORT: "{{ lookup('config', application_id, 'services.weather.ports.local.weather') }}"
 WEATHER_QUOTA_ZONES: "{{ dict(WEATHER_PROVIDERS | list | zip(WEATHER_PROVIDERS | list | map('replace', '-', '_') | map('regex_replace', '^', 'weather_quota_'))) }}"
 WEATHER_QUOTA_BURST: 10
-WEATHER_GERMAN_CELLS: "{{ lookup('ansible.builtin.file', 'german-cells.json') | from_json }}"
+WEATHER_GERMAN_CELLS: "{{ lookup('ansible.builtin.file', [WEATHER_FILES, 'german-cells.json'] | path_join) | from_json }}"
 WEATHER_PLACE_PROVIDERS: {other: "open-meteo", germany: "brightsky"}
 WEATHER_PROVIDERS:
   open-meteo:
