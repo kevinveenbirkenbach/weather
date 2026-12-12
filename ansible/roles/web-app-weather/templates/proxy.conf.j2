@@ -1,0 +1,114 @@
+server
+{
+  server_name {{ domain }};
+  {% include 'roles/sys-svc-proxy/templates/cdn.conf.j2' %}
+
+  {% include 'roles/sys-front-tls/templates/nginx_ssl_header.j2' %}
+
+  {% include 'roles/sys-front-inj-all/templates/server.conf.j2' %}
+
+  {% include 'roles/sys-svc-proxy/templates/headers/content_security_policy.conf.j2' %}
+
+  {% set aca_origin = "$weather_cors_origin always" %}
+  {% include 'roles/sys-svc-proxy/templates/headers/access_control_allow.conf.j2' %}
+
+  add_header Access-Control-Expose-Headers "{{ WEATHER_HEADERS | list | join(', ') }}" always;
+  add_header Vary Origin always;
+{% for name, value in WEATHER_HEADERS.items() %}
+  add_header {{ name }} {{ value }} always;
+{% endfor %}
+  limit_req_status 429;
+
+{% if lookup('prometheus_integration_active', application_id) %}
+  set $app_id "{{ application_id }}";
+  {% include 'roles/web-app-prometheus/templates/nginx/location.conf.j2' %}
+{% endif %}
+
+  charset utf-8;
+
+  location /current/
+  {
+    access_log off;
+    error_log /dev/stderr emerg;
+    if ($weather_cell = "")
+    {
+      return 404;
+    }
+    if ($weather_origin_refused)
+    {
+      return 403;
+    }
+    if ($weather_embed_refused)
+    {
+      return 403;
+    }
+    limit_except GET
+    {
+      deny all;
+    }
+    limit_req zone={{ WEATHER_RATE_ZONE }} burst={{ WEATHER_BURST }} nodelay;
+    try_files /.weather-cell @weather_fetch;
+  }
+
+  location @weather_fetch
+  {
+    access_log off;
+    error_log /dev/stderr emerg;
+    set_by_lua_block $weather_client_key {
+        return ngx.encode_base64(ngx.var.weather_client)
+    }
+    proxy_pass http://127.0.0.1:{{ WEATHER_QUOTA_PORT }};
+    proxy_http_version 1.1;
+    proxy_connect_timeout 2s;
+    proxy_send_timeout 5s;
+    proxy_read_timeout 20s;
+    proxy_pass_request_headers off;
+    proxy_pass_request_body off;
+    proxy_set_header Host $proxy_host;
+    proxy_set_header {{ WEATHER_CLIENT_HEADER }} $weather_client_key;
+    {% include 'roles/sys-svc-proxy/templates/headers/identity_request_strips.conf.j2' %}
+    {% include 'roles/sys-svc-proxy/templates/headers/upstream_strips.conf.j2' %}
+    proxy_hide_header Set-Cookie;
+    proxy_cache cache;
+    proxy_cache_key "weather:$weather_provider:$weather_cell";
+    proxy_cache_valid 200 {{ WEATHER_FRESH }};
+    proxy_cache_lock on;
+    proxy_cache_background_update off;
+    proxy_cache_use_stale error timeout invalid_header updating http_403 http_404 http_429 http_500 http_502 http_503 http_504;
+    proxy_ignore_headers {{ WEATHER_IGNORED_HEADERS | join(' ') }};
+    max_ranges 0;
+    lua_transform_underscores_in_response_headers off;
+    header_filter_by_lua_block {
+        local status = ngx.status
+        local fetched = tonumber(ngx.header["{{ WEATHER_FETCHED_HEADER }}"] or "")
+        if status == 200 and not (fetched and ngx.now() - fetched <= {{ WEATHER_STALE_LIMIT }}) then
+            status = 502
+        end
+        for name in pairs(ngx.resp.get_headers(0)) do
+            if name ~= "content-length" or status ~= 200 then
+                ngx.header[name] = nil
+            end
+        end
+        ngx.header["Content-Type"] = "application/json"
+        ngx.header["X-Content-Type-Options"] = "nosniff"
+        ngx.header["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        if status ~= 200 then
+            ngx.status = status == 429 and 429 or 502
+            ngx.ctx.weather_body = ngx.status == 429 and [[{"error": "too many requests"}]] or [[{"error": "provider unavailable"}]]
+        end
+    }
+    body_filter_by_lua_block {
+        if ngx.ctx.weather_body then
+            ngx.arg[1] = ngx.arg[2] and ngx.ctx.weather_body or ""
+        end
+    }
+    expires {{ WEATHER_BROWSER_FRESH }};
+  }
+
+  location /
+  {
+    root {{ WEATHER_CDN.role.release.root }};
+    index index.html;
+    {% include 'roles/sys-front-inj-all/templates/location.lua.j2' %}
+  }
+}

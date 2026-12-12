@@ -1,0 +1,3 @@
+directives:
+  - tool: infinito core lints
+    spellings: ['nocheck:\s*mirrored-unit-test\b[ \t:-]*\S.*']

@@ -1,0 +1,4 @@
+---
+canonical:
+  - weather.{{ DOMAIN_PRIMARY }}
+aliases: []

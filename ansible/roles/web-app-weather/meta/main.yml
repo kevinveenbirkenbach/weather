@@ -1,0 +1,32 @@
+---
+galaxy_info:
+  author: Kevin Veen-Birkenbach
+  description: "Real weather over the viewer as one calm layer in front of the cosmos sky, behind a private provider cache"
+  license: MIT
+  company: |
+    Kevin Veen-Birkenbach
+    https://www.veen.world
+  galaxy_tags:
+    - weather
+    - design
+    - background
+    - proxy
+    - privacy
+  issue_tracker_url: https://github.com/kevinveenbirkenbach/weather/issues
+  min_ansible_version: "2.9"
+  platforms:
+    - name: ArchLinux
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - all
+    - name: EL
+      versions:
+        - all
+    - name: Fedora
+      versions:
+        - all
+    - name: Ubuntu
+      versions:
+        - all

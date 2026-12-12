@@ -1,0 +1,52 @@
+---
+application_id: "web-app-weather"
+domain: "{{ lookup('domain', application_id) }}"
+WEATHER_CDN: "{{ lookup('cdn', application_id) }}"
+WEATHER_MODULES: "{{ lookup('ansible.builtin.file', 'modules.json') | from_json }}"
+WEATHER_SOURCE: "javascript"
+WEATHER_ENTRY: "{{ WEATHER_MODULES | selectattr('entry', 'defined') | map(attribute='dest') | first }}"
+WEATHER_STYLESHEET: "index.css"
+WEATHER_RELEASE: "{{ (query('ansible.builtin.file', *(WEATHER_MODULES | map(attribute='src') | map('regex_replace', '^', WEATHER_SOURCE ~ '/') | list + [WEATHER_STYLESHEET])) | join('\n') | hash('sha256'))[:12] }}"
+WEATHER_VERSIONED: "((?:\\bfrom|\\bimport\\(|\\bsrc=|\\bhref=)\\s*[\"'])([^\"'?]+\\.(?:js|css))([\"'])"
+WEATHER_STAMP: "\\1\\2?v={{ WEATHER_RELEASE }}\\3"
+WEATHER_PAGE_CONFIG: "{{ {'latitude': WEATHER_LATITUDE | float, 'longitude': WEATHER_LONGITUDE | float} if (WEATHER_LATITUDE | string | length > 0 and WEATHER_LONGITUDE | string | length > 0) else {} }}"
+WEATHER_ZONES_FILE: "{{ [lookup('nginx', 'directories.configuration.global'), application_id ~ '.conf'] | path_join }}"
+WEATHER_RATE_ZONE: "weather_cells"
+WEATHER_FRESH: "15m"
+WEATHER_BROWSER_FRESH: "5m"
+WEATHER_STALE_LIMIT: 10800
+WEATHER_PROVIDER_HEADER: >-
+  {{ lookup('ansible.builtin.file', WEATHER_SOURCE ~ '/ask.js') | regex_search('PROVIDER_HEADER = "([^"]+)"', '\\1') | first }}
+WEATHER_HEADERS: "{{ {WEATHER_PROVIDER_HEADER: '$weather_provider', 'X-Cache-Status': '$upstream_cache_status'} }}"
+WEATHER_FETCHED_HEADER: "X-Weather-Fetched"
+WEATHER_CLIENT_HEADER: "X-Weather-Client"
+WEATHER_MISS_ZONE: "weather_misses"
+WEATHER_IGNORED_HEADERS: [Cache-Control, Expires, Set-Cookie, Vary, X-Accel-Expires, X-Accel-Redirect, X-Accel-Limit-Rate, X-Accel-Buffering, X-Accel-Charset]
+WEATHER_QUOTA_PORT: "{{ lookup('config', application_id, 'services.weather.ports.local.weather') }}"
+WEATHER_QUOTA_ZONES: "{{ dict(WEATHER_PROVIDERS | list | zip(WEATHER_PROVIDERS | list | map('replace', '-', '_') | map('regex_replace', '^', 'weather_quota_'))) }}"
+WEATHER_QUOTA_BURST: 10
+WEATHER_GERMAN_CELLS: "{{ lookup('ansible.builtin.file', 'german-cells.json') | from_json }}"
+WEATHER_PLACE_PROVIDERS: {other: "open-meteo", germany: "brightsky"}
+WEATHER_PROVIDERS:
+  open-meteo:
+    endpoint: "https://api.open-meteo.com/v1/forecast"
+    keyed_endpoint: "https://customer-api.open-meteo.com/v1/forecast"
+    latitude: "latitude"
+    longitude: "longitude"
+    query: "current=temperature_2m,weather_code,cloud_cover,rain,showers,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility"
+    key: "apikey"
+    key_required: false
+  brightsky:
+    endpoint: "https://api.brightsky.dev/current_weather"
+    latitude: "lat"
+    longitude: "lon"
+    query: ""
+    key: ""
+    key_required: false
+  openweathermap:
+    endpoint: "https://api.openweathermap.org/data/2.5/weather"
+    latitude: "lat"
+    longitude: "lon"
+    query: "units=metric"
+    key: "appid"
+    key_required: true

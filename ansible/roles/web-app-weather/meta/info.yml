@@ -1,0 +1,5 @@
+---
+# nocheck: info-media self-written weather layer and provider cache; no demo video
+logo:
+  class: fa-solid fa-cloud-sun-rain
+homepage: https://github.com/kevinveenbirkenbach/weather

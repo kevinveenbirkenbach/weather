@@ -1,0 +1,101 @@
+# Notice
+
+weather is released under the MIT licence (see `LICENSE`). The library
+embeds no third-party data; the role carries one list derived from Natural
+Earth (below). In the browser it reads the current weather of a 0.1 degree
+grid cell from the deployment's own weather domain, whose cache asks one of
+the providers below; the layer's panel and `window.weather.state.credit` carry
+the credit line of the provider that answered.
+
+## Weather providers
+
+Terms to be checked by kvb-check-legal before release.
+
+### Open-Meteo
+
+- **Endpoint**: `https://api.open-meteo.com/v1/forecast` with `current=...`
+- **URL**: <https://open-meteo.com/>
+- **Terms**: <https://open-meteo.com/en/terms>; the keyless endpoint is for
+  non-commercial use, a commercial deployment sets `WEATHER_API_KEY` for the
+  customer endpoint or pins another provider.
+- **Data licence**: Creative Commons Attribution 4.0 (CC BY 4.0),
+  <https://open-meteo.com/en/license>
+- **Required credit**: "Weather data by Open-Meteo.com", linked to
+  <https://open-meteo.com/>
+
+### DWD through Bright Sky
+
+- **Endpoint**: `https://api.brightsky.dev/current_weather`
+- **URL**: <https://brightsky.dev/>; Bright Sky's own code is MIT.
+- **Data source**: Deutscher Wetterdienst (DWD) Open Data,
+  <https://opendata.dwd.de/>
+- **Terms**: DWD copyright and terms of use,
+  <https://www.dwd.de/EN/service/copyright/copyright_node.html>
+- **Required credit**: the DWD as source ("Source: Deutscher Wetterdienst");
+  the library shows "Source: Deutscher Wetterdienst, via Bright Sky", linked
+  to <https://brightsky.dev/>
+
+### OpenWeatherMap
+
+- **Endpoint**: `https://api.openweathermap.org/data/2.5/weather` with
+  `units=metric`; needs `WEATHER_API_KEY`.
+- **URL**: <https://openweathermap.org/>
+- **Terms**: <https://openweathermap.org/terms> and the OpenWeather terms and
+  conditions of sale
+- **Data licence**: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA
+  4.0) for the data, ODbL for the database, as OpenWeather states on
+  <https://openweathermap.org/full-price>
+- **Required credit**: "Weather data provided by OpenWeather", linked to
+  <https://openweathermap.org/>
+
+## German cells: Natural Earth
+
+- **Name**: Natural Earth 1:10m cultural vectors, Admin 0 Countries
+  (`ne_10m_admin_0_countries`)
+- **Version**: `nvkelso/natural-earth-vector` commit
+  `ca96624a56bd078437bca8184e78163e5039ad19` (`VERSION` file: `5.2.0-pre`),
+  file `geojson/ne_10m_admin_0_countries.geojson`
+  (SHA-256 `239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255`).
+- **URL**: <https://www.naturalearthdata.com/>,
+  <https://github.com/nvkelso/natural-earth-vector>
+- **Licence**: public domain: "All versions of Natural Earth raster + vector
+  map data found on this website are in the public domain."
+- **Licence URL**: <https://www.naturalearthdata.com/about/terms-of-use/>
+- **Extracted**: `ansible/roles/web-app-weather/files/german-cells.json`, the
+  0.1 degree grid cells (keyed like the library's cells, for example
+  `52.5/13.4`) that lie entirely inside the feature with `ADM0_A3` `DEU`: no
+  edge of any ring of its MultiPolygon touches the cell, and a corner of the
+  cell lies inside, tested even-odd against every ring.
+  `node tools/cells.mjs [local copy]` regenerates it, `node tools/cells.mjs
+  --fetch <path>` downloads the pinned file, and both refuse a file with
+  another checksum. Made with Natural Earth.
+
+## Adapted from cosmos
+
+- **Name**: cosmos, <https://github.com/kevinveenbirkenbach/cosmos>
+- **Version**: commit `90a0003e3dd79a1a7dd1cc1da33c15c19b2f6e43`
+- **Licence**: MIT, Copyright (c) 2026 Kevin Veen-Birkenbach
+- **Adapted parts**:
+  - `ui/keys.js`: `parseHotkey`, `pressed`, `typing` and `keysLabel` from
+    cosmos `prefs.js` and `math.js`.
+  - `ui/cookie.js`: `readPrefs` and `prefsCookie` from cosmos `prefs.js`.
+  - `ui/dom.js`: `create`, `element`, `icon`, `sheet`, `emit`, `rootSheet`,
+    `transparent`, `surfacesCleared` and `Base` from cosmos `dom.js`.
+  - `ui/styles.js`: the host and panel rules of cosmos `SKY_CSS`.
+  - `ui/panel.js`: the popover panel with its focus return from cosmos
+    `panel.js`.
+  - `weather.mjs`: `mount` and `wire` from cosmos `cosmos.mjs`.
+  - `render/legible.js`: `luminance` and `contrast` (the WCAG 2 formulas)
+    from cosmos `astro.js`.
+  - `tests/fixtures/cosmos-sky.json` and `tests/support/cosmos.mjs`: the sky
+    colour stops, the stage edges and the text choice of cosmos `astro.js`,
+    used only by the legibility test to recreate the skies cosmos draws.
+  - `tests/support/browser.mjs`: the browser stub of cosmos
+    `tests/mount.test.mjs`, extended.
+
+## mulberry32
+
+- **Used in**: `render/random.js`, the seeded generator that places clouds,
+  drops and flakes.
+- **Author**: Tommy Ettinger
+- **Licence**: public domain

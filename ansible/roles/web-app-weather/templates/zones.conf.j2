@@ -1,0 +1,114 @@
+map $binary_remote_addr $weather_client
+{
+  default $binary_remote_addr;
+  "~(?s)^(?!\x00{10}\xff\xff)(?<weather_network>.{7}).{9}\z" $weather_network;
+}
+
+limit_req_zone $weather_client zone={{ WEATHER_RATE_ZONE }}:10m rate={{ WEATHER_RATE }}r/m;
+
+limit_req_zone $http_{{ WEATHER_CLIENT_HEADER | lower | replace('-', '_') }} zone={{ WEATHER_MISS_ZONE }}:10m rate={{ WEATHER_MISS_RATE }}r/m;
+{% for provider, zone in WEATHER_QUOTA_ZONES.items() %}
+
+map $weather_provider ${{ zone }}
+{
+  default "";
+  {{ provider }} {{ provider }};
+}
+
+limit_req_zone ${{ zone }} zone={{ zone }}:64k rate={{ WEATHER_QUOTAS[provider] }}r/m;
+{% endfor %}
+
+map $http_origin $weather_cors_origin
+{
+  default "";
+  "~*{{ WEATHER_CORS_ORIGIN_PATTERN }}" $http_origin;
+}
+
+map $http_origin $weather_origin_refused
+{
+  default 1;
+  "" 0;
+  "~*{{ WEATHER_CORS_ORIGIN_PATTERN }}" 0;
+}
+
+map "$http_sec_fetch_site:$weather_cors_origin" $weather_embed_refused
+{
+  default 0;
+  "cross-site:" 1;
+}
+
+map $uri $weather_cell
+{
+  default "";
+  "~^/current/(?<weather_latitude>-?90\.0(?=/0\.0\.json\z)|(?!-0\.0/)-?[1-8]?[0-9]\.[0-9])/(?<weather_longitude>-180\.0|(?!-0\.0\.json\z)-?(?:1[0-7][0-9]|[1-9]?[0-9])\.[0-9])\.json\z" "$weather_latitude/$weather_longitude";
+}
+
+map $weather_cell $weather_provider
+{
+  default {{ WEATHER_PROVIDER or WEATHER_PLACE_PROVIDERS.other }};
+  "" "";
+{% if not WEATHER_PROVIDER %}
+{% for latitude, cells in WEATHER_GERMAN_CELLS | map('split', '/') | groupby(0) %}
+  "~^{{ latitude | regex_escape }}/(?:{{ cells | map(attribute=1) | map('regex_escape') | join('|') }})\z" {{ WEATHER_PLACE_PROVIDERS.germany }};
+{% endfor %}
+{% endif %}
+}
+
+map $weather_provider $weather_upstream
+{
+  default "";
+{% for name, provider in WEATHER_PROVIDERS.items() %}
+{% set keyed = WEATHER_API_KEY | length > 0 and provider.key | length > 0 %}
+  {{ name }} "{{ provider.keyed_endpoint if keyed and provider.keyed_endpoint is defined else provider.endpoint }}?{{ provider.latitude }}=$weather_latitude&{{ provider.longitude }}=$weather_longitude{{ ('&' ~ provider.query) if provider.query else '' }}{{ ('&' ~ provider.key ~ '=' ~ WEATHER_API_KEY) if keyed else '' }}";
+{% endfor %}
+}
+
+server
+{
+  listen 127.0.0.1:{{ WEATHER_QUOTA_PORT }};
+  access_log off;
+  error_log /dev/stderr emerg;
+  limit_req_status 429;
+
+  location /current/
+  {
+    if ($weather_cell = "")
+    {
+      return 404;
+    }
+    limit_req zone={{ WEATHER_MISS_ZONE }} burst={{ WEATHER_MISS_BURST }} nodelay;
+{% for zone in WEATHER_QUOTA_ZONES.values() %}
+    limit_req zone={{ zone }} burst={{ WEATHER_QUOTA_BURST }} nodelay;
+{% endfor %}
+    resolver {{ NETWORK_PUBLIC_DNS_RESOLVERS | join(' ') }} ipv6={{ NETWORK_IPV6_ENABLED | on_off }} valid=300s;
+    proxy_pass $weather_upstream;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    proxy_ssl_trusted_certificate {{ WEATHER_UPSTREAM_CA }};
+    proxy_connect_timeout 5s;
+    proxy_send_timeout 10s;
+    proxy_read_timeout 10s;
+    proxy_pass_request_headers off;
+    proxy_pass_request_body off;
+    proxy_set_header Host $proxy_host;
+    proxy_set_header User-Agent "{{ WEATHER_USER_AGENT }}";
+    proxy_set_header Accept "application/json";
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_set_header Referer "";
+    proxy_set_header Forwarded "";
+    proxy_set_header X-Forwarded-For "";
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header X-Forwarded-Proto "";
+    proxy_set_header X-Real-IP "";
+    proxy_ignore_headers {{ WEATHER_IGNORED_HEADERS | join(' ') }};
+    proxy_hide_header Set-Cookie;
+    proxy_hide_header Location;
+    proxy_hide_header Content-Location;
+    proxy_hide_header Link;
+    proxy_hide_header {{ WEATHER_FETCHED_HEADER }};
+    add_header {{ WEATHER_FETCHED_HEADER }} $msec;
+  }
+}

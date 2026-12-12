@@ -1,0 +1,99 @@
+---
+# nocheck: garbage-collector-required  the role runs no container: provider answers live in the shared openresty proxy cache, whose inactive limit evicts them, and each deploy rewrites the CDN files
+# nocheck: playwright-service-flag  self-provider
+weather:
+  modes:
+    host:
+      enabled: true
+  bond: 1
+  enabled: true
+  shared: true
+  cpus: "0.1"
+  mem_reservation: 16m
+  mem_limit: 64m
+  pids_limit: 32
+  min_storage: "100MB"
+  lifecycle: alpha
+  ports:
+    local:
+      weather: 8601
+    onion:
+      # nocheck: onion-flag  this port is the front proxy's own loopback hop from its cell cache to the providers; onion visitors reach the cells through the vhost on port 80, and a direct forward would bypass the cache, the client limit and the origin checks
+      weather: false
+# nocheck: playwright-service-flag  provider role, no consumer surface to gate
+# nocheck: dynamic-flag
+cdn:
+  bond: 1
+  enabled: true
+  shared: true
+design:
+  bond: 1
+  enabled: "{{ 'web-svc-design' in group_names }}"
+  shared: "{{ 'web-svc-design' in group_names }}"
+# nocheck: dynamic-flag
+# nocheck: logout
+logout:
+  enabled: false
+  shared: false
+# nocheck: dynamic-flag
+# nocheck: oidc
+# nocheck: sso
+sso:
+  enabled: false
+  shared: false
+  backchannel:
+    logout: "no, SSO is off for this role (`sso.enabled: false`)"
+    endpoint: "-"
+    documentation: "-"
+    session: "no SSO session"
+# nocheck: email
+# nocheck: dynamic-flag
+email:
+  enabled: false
+  shared: false
+dashboard:
+  bond: 1
+  enabled: "{{ 'web-app-dashboard' in group_names }}"
+  shared: "{{ 'web-app-dashboard' in group_names }}"
+matomo:
+  bond: 1
+  enabled: "{{ 'web-app-matomo' in group_names }}"
+  shared: "{{ 'web-app-matomo' in group_names }}"
+prometheus:
+  bond: 1
+  enabled: "{{ 'web-app-prometheus' in group_names }}"
+  shared: "{{ 'web-app-prometheus' in group_names }}"
+  # nocheck: prometheus-scrape
+  scrape: false
+
+# nocheck: playwright-service-flag
+# nocheck: variants-coverage  sso-variant-tor requires the onion on in every variant, so the false polarity has no variant left to live in
+tor:
+  bond: 0.5
+  enabled: "{{ 'svc-net-tor' in group_names }}"
+  shared: true # nocheck: dynamic-flag
+
+docs:
+  bond: 0.5
+  enabled: "{{ 'web-app-docs' in group_names }}"
+  shared: "{{ 'web-app-docs' in group_names }}"
+
+# nocheck: bond-baseline, variants-coverage  Semaphore controls the role from outside the variant topology and no task of the role branches on this flag, so no variant round has a polarity to exercise
+semaphore:
+  bond: 0.5
+  enabled: "{{ 'web-app-semaphore' in group_names }}"
+  shared: "{{ 'web-app-semaphore' in group_names }}"
+  control: false # nocheck: semaphore-contract  the role runs no container, so Semaphore has nothing to pause
+  status: started
+
+# nocheck: dynamic-flag, playwright-service-flag  every role with a compose project or a vhost declares the stack literally (045 decision 2); no spec gates on it
+stack:
+  bond: 1
+  enabled: true
+  shared: true
+
+# nocheck: dynamic-flag, playwright-service-flag  the role serves a vhost and declares it literally (045 decision 3); no spec gates on it
+openresty:
+  bond: 1
+  enabled: true
+  shared: true

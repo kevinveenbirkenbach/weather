@@ -1,0 +1,25 @@
+{
+  "source": "cosmos ansible/roles/web-app-cst-cosmos/files/javascript/astro.js, SKY and STAGES at commit 90a0003e3dd79a1a7dd1cc1da33c15c19b2f6e43",
+  "sky": [
+    [-90, "#03050b", "#070a14"],
+    [-18, "#04060e", "#0a0f1f"],
+    [-12, "#080d1f", "#18203d"],
+    [-6, "#111c3d", "#3b3763"],
+    [-3, "#1c2b5a", "#8a5b6c"],
+    [0, "#2b4377", "#de8a5e"],
+    [3, "#44679f", "#efab6d"],
+    [6, "#5884bf", "#f1c690"],
+    [12, "#5d92d0", "#c8dbee"],
+    [30, "#4e89d5", "#b4d2f1"],
+    [90, "#3f7fd8", "#a9cbef"]
+  ],
+  "stages": [[-18, "night"], [-12, "astronomical"], [-6, "nautical"], [0, "civil"], [6, "golden"], [null, "day"]],
+  "settingsSource": "cosmos requirement draft 006 Public Coordinates (skills/.state/drafts/draft-cosmos-public-coordinates.md), decisions 3, 7 and 8 and its acceptance examples; release is the shape of cosmos v0.5.1",
+  "settings": {
+    "attribute": {"place": "attribute", "latitude": 52.5, "longitude": 13.4, "explore": false},
+    "gps": {"place": "gps", "latitude": 48.1, "longitude": 11.6, "explore": false},
+    "gpsFine": {"place": "gps", "latitude": 48.14, "longitude": 11.58, "explore": false},
+    "none": {"place": "none", "latitude": null, "longitude": null, "explore": false},
+    "release": {"place": "timezone", "explore": false}
+  }
+}

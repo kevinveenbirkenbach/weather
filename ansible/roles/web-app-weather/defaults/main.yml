@@ -1,0 +1,59 @@
+---
+# Param WEATHER_PROVIDER: `open-meteo`, `brightsky` or `openweathermap` pins
+#   that provider for every grid cell. Empty asks Bright Sky (DWD) for a cell
+#   that lies entirely inside Germany and Open-Meteo for every other cell. Any
+#   other name stops the deploy.
+# Param WEATHER_API_KEY: inventory secret, never a literal here. Required by
+#   `openweathermap`; with it Open-Meteo cells go to the commercial
+#   `customer-api.open-meteo.com` endpoint. Only A-Z, a-z, 0-9, `.`, `_`, `~`
+#   and `-`. It lives in the front proxy's configuration and reaches no browser.
+# Param WEATHER_USER_AGENT: User-Agent of every provider request, naming the
+#   cache, its repository and the deployment.
+# Param WEATHER_CORS_ORIGIN_PATTERN: PCRE an `Origin` must match to read a
+#   cell cross-origin; a request from any other origin gets 403. A request
+#   without `Origin`, such as the standalone page's own, is answered, unless
+#   the browser marks it `Sec-Fetch-Site: cross-site`, as it does for an image
+#   or script tag on a foreign page.
+# Param WEATHER_UPSTREAM_CA: CA bundle inside the front proxy container that
+#   verifies the providers' TLS certificates.
+# Param WEATHER_RATE: sustained cell requests per minute and client: one IPv4
+#   address, or one IPv6 /56 network.
+# Param WEATHER_BURST: cell requests a client may send at once above the rate
+#   before it gets HTTP 429.
+# Param WEATHER_MISS_RATE: sustained cache misses per minute and client, the
+#   same IPv4 address or IPv6 /56, counted behind the cache ahead of the
+#   provider quota; above it the client's missed cell answers its last stored
+#   answer, or HTTP 429 when there is none.
+# Param WEATHER_MISS_BURST: cache misses a client may cause at once above
+#   WEATHER_MISS_RATE.
+# Param WEATHER_QUOTAS: sustained provider requests per minute per provider and
+#   front proxy instance, counted only on cache misses, behind the cache;
+#   above it a missed cell answers its last stored answer, or HTTP 429 when
+#   there is none, while cached cells keep answering. Each default stays below
+#   the provider's documented free quota: Open-Meteo "Less than 10'000 API
+#   calls per day, 5'000 per hour and 600 per minute"
+#   (https://open-meteo.com/en/terms), so 6 a minute (8,640 a day);
+#   OpenWeatherMap's free plan "60 API calls/minute, 1,000,000 calls/month"
+#   (https://openweathermap.org/price), so 20 a minute (892,800 in 31 days);
+#   Bright Sky documents no quota (https://brightsky.dev/), so it gets
+#   Open-Meteo's figure. Raise a value only to a paid plan's quota, divided
+#   by the number of front proxy instances.
+# Param WEATHER_LATITUDE: latitude of the standalone page's default place in
+#   degrees, used while neither the visitor's page nor cosmos gives one; empty
+#   leaves the page without a default place.
+# Param WEATHER_LONGITUDE: longitude of that default place in degrees.
+WEATHER_PROVIDER: ""
+WEATHER_API_KEY: ""
+WEATHER_USER_AGENT: "weather-cache/0.1 (+https://github.com/kevinveenbirkenbach/weather; {{ DOMAIN_PRIMARY }})"
+WEATHER_CORS_ORIGIN_PATTERN: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex_escape }}$"
+WEATHER_UPSTREAM_CA: "/etc/ssl/certs/ca-certificates.crt"
+WEATHER_RATE: 30
+WEATHER_BURST: 20
+WEATHER_MISS_RATE: 2
+WEATHER_MISS_BURST: 2
+WEATHER_QUOTAS:
+  open-meteo: 6
+  brightsky: 6
+  openweathermap: 20
+WEATHER_LATITUDE: ""
+WEATHER_LONGITUDE: ""

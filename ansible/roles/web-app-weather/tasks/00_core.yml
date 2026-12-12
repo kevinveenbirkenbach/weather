@@ -1,0 +1,67 @@
+---
+- include_tasks: utils/once/flag.yml
+
+- name: "🌦️ Check the pinned weather provider of '{{ application_id }}'"
+  ansible.builtin.assert:
+    that: WEATHER_PROVIDER in [''] + (WEATHER_PROVIDERS | list)
+    fail_msg: "WEATHER_PROVIDER '{{ WEATHER_PROVIDER }}' is no weather provider; set one of {{ WEATHER_PROVIDERS | list | join(', ') }}, or nothing to choose by place"
+    quiet: true
+
+- name: "🔑 Check that the pinned provider of '{{ application_id }}' has its key"
+  ansible.builtin.assert:
+    that: WEATHER_PROVIDER == '' or not WEATHER_PROVIDERS[WEATHER_PROVIDER].key_required or WEATHER_API_KEY | length > 0
+    fail_msg: "WEATHER_PROVIDER '{{ WEATHER_PROVIDER }}' needs WEATHER_API_KEY in the inventory"
+    quiet: true
+
+- name: "🔑 Check the weather API key characters of '{{ application_id }}'"
+  ansible.builtin.assert:
+    that: WEATHER_API_KEY is match('^[A-Za-z0-9._~-]*$')
+    fail_msg: "WEATHER_API_KEY holds a character outside A-Z, a-z, 0-9, '.', '_', '~' and '-'"
+    quiet: true
+
+- name: "🏷️ Check the provider header the library of '{{ application_id }}' reads"
+  ansible.builtin.assert:
+    that: WEATHER_PROVIDER_HEADER is match('^[A-Za-z][A-Za-z0-9-]*$')
+    fail_msg: "files/javascript/ask.js names no PROVIDER_HEADER the role can render"
+    quiet: true
+
+- name: "🚦 Write the cell and rate maps of '{{ application_id }}'"
+  stack_host_template:
+    src: zones.conf.j2
+    dest: "{{ WEATHER_ZONES_FILE }}"
+    mode: "0640"
+  diff: false
+  no_log: "{{ MASK_CREDENTIALS_IN_LOGS | bool }}"
+  notify: restart-openresty
+
+- name: "📂 Ensure the weather library directories of '{{ application_id }}'"
+  directory_batch:
+    paths: "{{ WEATHER_MODULES | map(attribute='dest') | map('dirname') | select | unique | map('regex_replace', '^', WEATHER_CDN.role.release.js ~ '/') | list }}"
+    mode: "0755"
+
+- name: "🌦️ Publish the weather library {{ WEATHER_RELEASE }} on the CDN"
+  stack_host_copy:
+    content: "{{ lookup('ansible.builtin.file', [WEATHER_SOURCE, weather_module.src] | path_join, rstrip=False) | regex_replace(WEATHER_VERSIONED, WEATHER_STAMP) }}"
+    dest: "{{ [WEATHER_CDN.role.release.js, weather_module.dest] | path_join }}"
+    mode: "0644"
+  loop: "{{ WEATHER_MODULES }}"
+  loop_control:
+    loop_var: weather_module
+    label: "{{ weather_module.dest }}"
+
+- name: "🖼️ Publish the standalone weather page of '{{ application_id }}'"
+  stack_host_copy:
+    content: "{{ lookup('ansible.builtin.template', 'index.html.j2') | regex_replace(WEATHER_VERSIONED, WEATHER_STAMP) }}"
+    dest: "{{ [WEATHER_CDN.role.release.root, 'index.html'] | path_join }}"
+    mode: "0644"
+
+- name: "🎨 Publish the weather page stylesheet of '{{ application_id }}'"
+  stack_host_copy:
+    content: "{{ lookup('ansible.builtin.file', WEATHER_STYLESHEET, rstrip=False) }}"
+    dest: "{{ [WEATHER_CDN.role.release.root, WEATHER_STYLESHEET] | path_join }}"
+    mode: "0644"
+
+- name: "🧱 Load the stack of '{{ application_id }}'"
+  ansible.builtin.include_role:
+    name: svc-stack
+    tasks_from: consumer.yml
