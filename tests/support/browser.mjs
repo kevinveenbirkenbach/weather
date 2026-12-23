@@ -337,13 +337,14 @@ function storage(name) {
 
 const PLAIN_PAGE = Object.freeze({
   framed: false, reduced: false, hidden: false, cookie: "", config: null, cosmos: null, sky: false, covered: false, look: {}, respond: () => new Error("offline"),
+  prepare: () => {},
 });
 
 const timerDelay = (delay) => (Number.isFinite(Number(delay)) ? Math.max(0, Number(delay)) : 0);
 
 /**
  * Args:
- *   options: the page facts that differ from PLAIN_PAGE (framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond).
+ *   options: the page facts that differ from PLAIN_PAGE (framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond, prepare).
  * Returns:
  *   the fake page the library runs in.
  */
@@ -352,7 +353,7 @@ export function install(options) {
   if (unknown.length > 0) {
     throw new TypeError(`install: unknown page option ${unknown.join(", ")}; known are ${Object.keys(PLAIN_PAGE).join(", ")}`);
   }
-  const {framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond} = {...PLAIN_PAGE, ...options};
+  const {framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond, prepare} = {...PLAIN_PAGE, ...options};
   const document = new FakeDocument();
   const window = new EventTarget();
   const timers = new Map();
@@ -453,6 +454,7 @@ export function install(options) {
     return event;
   };
   page.press = (props) => page.key(props, document.body);
+  prepare(page);
   return page;
 }
 

@@ -1,0 +1,113 @@
+import {far, near} from "../../ansible/roles/web-app-weather/files/javascript/render/air/scene.js";
+import {spritesOf} from "../../ansible/roles/web-app-weather/files/javascript/render/air/sprites.js";
+import {Sight} from "../../ansible/roles/web-app-weather/files/javascript/sky/sight.js";
+import {install} from "./browser.mjs";
+import {paper} from "./paper.mjs";
+
+const PAINT = {far, near};
+export const INKS = ["cloud", "fog", "rain", "snow", "glow", "shade"];
+const TAGS = Object.fromEntries(INKS.map((name) => [name, name]));
+const COLORS = Object.fromEntries(INKS.map((name, index) => [name, [index, index, index]]));
+const COLOR = /^rgb\((\d+) \d+ \d+ \/ ([\d.e-]+)\)$/;
+
+let sprites = null;
+
+function stamps() {
+  if (!sprites) {
+    install({});
+    sprites = spritesOf(COLORS);
+  }
+  return sprites;
+}
+
+export const viewAt = (change = {}) => ({azimuth: 180, altitude: 0, fov: 180, horizon: 0.86, ...change});
+export const momentAt = (change = {}) => ({t: 1796817600, shift: 0, east: 0, north: 0, home: 180, share: 1, ...change});
+
+/**
+ * Args:
+ *   name: far or near.
+ *   levels, view, size, moment: what the painters of that picture take.
+ * Returns:
+ *   the canvas the picture was painted on, with every drawing call and the ink names in place of colours.
+ */
+export function airPicture(name, {levels, view = viewAt(), size, moment = momentAt()}) {
+  const {canvas, brush} = paper();
+  const sight = new Sight();
+  brush.inks = TAGS;
+  brush.sprites = stamps();
+  brush.clear(size.width, size.height);
+  sight.aim(view, size.width, size.height);
+  PAINT[name](brush, sight, levels, moment);
+  brush.done();
+  return canvas;
+}
+
+function shade(gradient, x, y) {
+  const at = Math.min(1, Math.max(0, gradient.share(x, y)));
+  const next = Math.max(1, gradient.stops.findIndex(([edge]) => edge >= at));
+  const [[low, from], [high, to]] = [gradient.stops[next - 1], gradient.stops[next]].map(([edge, text]) => [edge, COLOR.exec(text)]);
+  return {ink: INKS[Number(from[1])], alpha: Number(from[2]) + ((Number(to[2]) - Number(from[2])) * (at - low)) / (high - low)};
+}
+
+export function sampled(sprite, u, v) {
+  const [x, y] = [(u + 0.5) * sprite.width, (v + 0.5) * sprite.height];
+  let [whole, over] = [0, null];
+  for (const {area: [left, top, width, height], color, blend} of sprite.drawn) {
+    if (x >= left && x <= left + width && y >= top && y <= top + height) {
+      const spot = shade(color, x, y);
+      if (blend === "source-atop") {
+        over = spot;
+      } else {
+        whole = spot.alpha + whole * (1 - spot.alpha);
+      }
+    }
+  }
+  return {alpha: whole, over};
+}
+
+function stamped({image, matrix: [a, b, c, d, e, f], alpha}, x, y, stack) {
+  const [dx, dy, det] = [x - e, y - f, a * d - b * c];
+  const [u, v] = [(d * dx - c * dy) / det, (a * dy - b * dx) / det];
+  if (Math.abs(u) > 0.5 || Math.abs(v) > 0.5) {
+    return;
+  }
+  const spot = sampled(image, u, v);
+  const whole = spot.alpha * alpha;
+  const ink = image.drawn[0].color.stops[0][1];
+  const over = whole * (spot.over?.alpha ?? 0);
+  if (whole > 0) {
+    stack.push([INKS[Number(COLOR.exec(ink)[1])], over > 0 ? (whole - over) / (1 - over) : whole]);
+    if (over > 0) {
+      stack.push([spot.over.ink, over]);
+    }
+  }
+}
+
+function touches({path, width}, x, y) {
+  return path.some(({from, to, area}) => {
+    if (area) {
+      return x >= area[0] && x <= area[0] + area[2] && y >= area[1] && y <= area[1] + area[3];
+    }
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    const span = dx * dx + dy * dy;
+    const along = span === 0 ? 0 : Math.min(1, Math.max(0, ((x - from[0]) * dx + (y - from[1]) * dy) / span));
+    return Math.hypot(x - from[0] - along * dx, y - from[1] - along * dy) <= width / 2;
+  });
+}
+
+export function stackAt(canvas, x, y) {
+  const stack = [];
+  for (const drawn of canvas.drawn) {
+    if (drawn.shape === "drawImage") {
+      stamped(drawn, x, y, stack);
+    } else if (drawn.shape === "fillRect" || touches(drawn, x, y)) {
+      stack.push([drawn.color, drawn.alpha]);
+    }
+  }
+  return stack;
+}
+
+export function airRaster(canvas, {width, height}) {
+  const stacks = Array.from({length: width * height}, (_, index) => stackAt(canvas, (index % width) + 0.5, Math.floor(index / width) + 0.5));
+  return {stacks, width, height};
+}

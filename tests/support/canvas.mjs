@@ -1,7 +1,11 @@
 const UNIT = [1, 0, 0, 1, 0, 0];
 
-class FakeGradient {
+export class FakeGradient {
   stops = [];
+
+  constructor(share) {
+    this.share = share;
+  }
 
   addColorStop(at, color) {
     this.stops.push([at, color]);
@@ -33,7 +37,7 @@ export class FakeContext {
   }
 
   #draw(shape, facts) {
-    this.#canvas.drawn.push({shape, alpha: this.globalAlpha, matrix: this.#matrix, ...facts});
+    this.#canvas.drawn.push({shape, alpha: this.globalAlpha, matrix: this.#matrix, blend: this.globalCompositeOperation, ...facts});
   }
 
   clearRect(...area) {
@@ -46,14 +50,14 @@ export class FakeContext {
     this.#matrix = matrix;
   }
 
-  createRadialGradient() {
+  createRadialGradient(x, y, inner, x2, y2, radius) {
     this.#count("gradient");
-    return new FakeGradient();
+    return new FakeGradient((px, py) => (Math.hypot(px - x, py - y) - inner) / (radius - inner));
   }
 
-  createLinearGradient() {
+  createLinearGradient(x1, y1, x2, y2) {
     this.#count("gradient");
-    return new FakeGradient();
+    return new FakeGradient((px, py) => ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2));
   }
 
   beginPath() {
