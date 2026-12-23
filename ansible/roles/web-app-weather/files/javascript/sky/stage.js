@@ -89,8 +89,11 @@ export class Stage {
       keepView(this.view, this.#drawn);
     }
     moment.home = restView(this.#latitude).azimuth;
-    const near = reachesNear(levels) ? this.#drawAir("near", size, levels, moment) : this.#panes.near.fit(0, 0);
-    return this.#drawAir("far", size, levels, moment) && near;
+    const both = reachesNear(levels);
+    if (!both) {
+      this.#panes.near.fit(0, 0);
+    }
+    return this.#drawAir("far", size, levels, moment) && (!both || this.#drawAir("near", size, levels, moment));
   }
 
   #place() {

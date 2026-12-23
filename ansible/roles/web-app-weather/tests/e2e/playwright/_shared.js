@@ -102,6 +102,7 @@ const frames = (page, count) =>
     requestAnimationFrame(step);
   }), count);
 const layer = (page) => page.locator("weather-layer");
+const canvases = (target) => target.locator("weather-layer canvas, cosmos-sky > [slot] canvas").count();
 const paintsOf = (page) => page.evaluate(() => document.querySelector("weather-layer").paints);
 const panelOpen = (page) => page.evaluate(() => window.weather.settings.open);
 const conditionOf = (page) => page.evaluate(() => document.documentElement.getAttribute("data-weather-condition"));
@@ -187,6 +188,7 @@ module.exports = {
   sha256,
   frames,
   layer,
+  canvases,
   paintsOf,
   panelOpen,
   conditionOf,

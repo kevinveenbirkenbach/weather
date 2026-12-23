@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {advance, aim, levelsAt, levelsOf, palette, settle} from "../../ansible/roles/web-app-weather/files/javascript/weather.mjs";
+import {THIN} from "../../ansible/roles/web-app-weather/files/javascript/sky/pane.js";
 import {airPicture, airRaster, momentAt} from "../support/air.mjs";
 import {STATES, WIND} from "../support/cases.mjs";
 import {cosmosTones, sweep} from "../support/cosmos.mjs";
@@ -69,4 +70,24 @@ test("the mean luminance of both pictures together changes by at most 0.1 within
       series.forEach((value, index) => series.slice(index + 1, index + 5).forEach((later) => assert.ok(Math.abs(later - value) <= 0.1, `${name} at ${look.stage}, ${index * 250} ms: ${value.toFixed(3)} to ${later.toFixed(3)}`)));
     }
   }
+});
+
+const STAR = [220, 224, 235];
+
+function dimmestStar(thin) {
+  const look = cosmosTones(-30);
+  const colors = palette(look);
+  const veiled = (color, stack) => pixel(color, stack, colors).map((value, channel) => value * thin + color[channel] * (1 - thin));
+  return Math.min(...piles.flatMap(([far, near]) => far.map((stack, index) => {
+    const under = (color) => veiled(veiled(color, stack), near[index]);
+    return ratio(under(STAR), under(skyRow(look, Math.floor(index / SMALL.width), SMALL.height)));
+  })));
+}
+
+test("in explore mode a star stays readable against the sky around it, at least 4.5:1, through every weather", () => {
+  assert.ok(dimmestStar(THIN) >= 4.5, `${dimmestStar(THIN).toFixed(2)}:1`);
+});
+
+test("negative control: the weather in full strength hides a star", () => {
+  assert.ok(dimmestStar(1) < 4.5, `${dimmestStar(1).toFixed(2)}:1`);
 });

@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("@playwright/test");
+const { resolveTimeout } = require("./build/tests/timeouts.js");
 const { CELL_REQUEST, PROVIDER_HEADER, STATES } = require("./build/tests/_shared.js");
 
 const RUNS = Number(process.env.RUNS ?? 5);
@@ -44,7 +45,7 @@ async function prepare(page, name, mode) {
     window.weather.settings = { mode: "still" };
   });
   await page.waitForFunction((next) => document.documentElement.getAttribute("data-weather-condition") === next, name);
-  await page.waitForTimeout(1_000);
+  await page.waitForTimeout(resolveTimeout(1_000));
   await page.evaluate((next) => {
     document.querySelector("cosmos-sky").blank = true;
     window.weather.settings = { mode: next };
@@ -65,7 +66,7 @@ const turn = (page) =>
 async function during(page, read) {
   const count = () => page.evaluate(() => [document.querySelector("weather-layer").paints, performance.now()]);
   const [[frames, start], used] = [await count(), await read()];
-  await page.waitForTimeout(SECONDS * 1000);
+  await page.waitForTimeout(resolveTimeout(SECONDS * 1000));
   const [[later, end], usedLater] = [await count(), await read()];
   const seconds = (end - start) / 1000;
   return { frames: (later - frames) / seconds, used: (usedLater - used) / seconds };
@@ -82,7 +83,7 @@ async function measure(server, name, mode, turning) {
   }
   const whole = await during(page, async () => cpuSeconds(server.process().pid));
   await session.send("Emulation.setCPUThrottlingRate", { rate: SLOWDOWN });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(resolveTimeout(500));
   const main = await during(page, () => taskSeconds(session));
   await browser.close();
   return { frames: main.frames, main: main.used, whole: whole.used };
@@ -105,10 +106,10 @@ const middle = Object.fromEntries(Object.entries(runs).map(([key, list]) => [key
 const rows = Object.entries(middle).filter(([key]) => !key.startsWith("bare")).map(([key, value]) => {
   const bare = middle[`bare ${key.endsWith("turning") ? "turning" : "at rest"}`];
   const own = Math.max(0, value.main - bare.main);
-  return { key, frames: value.frames, perFrame: value.frames > 0.05 ? (own * 1000) / value.frames : 0, main: own * 60, whole: Math.max(0, value.whole - bare.whole) * 60 };
+  return { key, frames: value.frames, perFrame: value.frames > 0.05 ? (own * 1000) / value.frames : null, main: own * 60, whole: Math.max(0, value.whole - bare.whole) * 60 };
 });
 writeFileSync(out, JSON.stringify({ path, runs, rows }, null, 1));
 console.log("| condition | frames/s | ms per frame | slowed main thread, s per minute | whole browser at full speed, s per minute |\n| --- | --- | --- | --- | --- |");
 for (const row of rows) {
-  console.log(`| ${row.key} | ${row.frames.toFixed(1)} | ${row.perFrame.toFixed(1)} | ${row.main.toFixed(1)} | ${row.whole.toFixed(1)} |`);
+  console.log(`| ${row.key} | ${row.frames.toFixed(1)} | ${row.perFrame === null ? "none" : row.perFrame.toFixed(1)} | ${row.main.toFixed(1)} | ${row.whole.toFixed(1)} |`);
 }

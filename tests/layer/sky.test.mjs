@@ -130,6 +130,9 @@ test("weather that is switched off or covered leaves nothing in the sky", async 
     await pass(t, 1000);
     assert.equal(sky.children.length, 2);
     leave(page);
+    await pass(t, 1000);
+    turnTo(page, sky, {azimuth: 200});
+    assert.equal(sky.children.length, 0);
     await pass(t, 20 * MINUTE);
     assert.equal(sky.children.length, 0);
     t.mock.timers.reset();

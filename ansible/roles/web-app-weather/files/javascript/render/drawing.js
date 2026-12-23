@@ -19,9 +19,9 @@ export class Drawing {
   #timer = null;
   #check = null;
   #due = 0;
-  #facts = {steady: false, unseen: false, clear: false};
+  #facts = {steady: false, unseen: true, clear: false};
   #levels = {...EMPTY};
-  #moment = {t: 0, shift: 0, east: 0, north: 0, home: 0, share: 1, turning: false};
+  #moment = {t: 0, shift: 0, east: 0, north: 0, home: 0, share: 1, whole: true};
   #size = {width: 0, height: 0};
   #look = {key: "", at: -Infinity};
   #painted = {...NOTHING};
@@ -66,9 +66,7 @@ export class Drawing {
     }
     const now = Date.now();
     this.#painted.turned = now;
-    this.#moment.turning = true;
-    this.#paint(now);
-    this.#moment.turning = false;
+    this.#paint(now, true);
     if (this.#turned === 0) {
       this.#turned = now;
       window.requestAnimationFrame(this.#next);
@@ -95,6 +93,7 @@ export class Drawing {
   clear() {
     this.stop();
     this.#stage.drop();
+    this.#facts.unseen = true;
     Object.assign(this.#painted, NOTHING);
   }
 
@@ -161,7 +160,7 @@ export class Drawing {
       this.#plan(now, early);
       return;
     }
-    this.#paint(now);
+    this.#paint(now, this.#facts.steady);
     this.#calm.note(Date.now() - this.#due, FRAME_BUDGET_MS);
     const wait = this.#wait(now);
     if (wait > 0) {
@@ -171,19 +170,19 @@ export class Drawing {
     }
   };
 
-  #paint(now) {
-    const {steady} = this.#facts;
+  #paint(now, whole) {
     const [motion, moment, size] = [this.#motion, this.#moment, this.#size];
     if (now - this.#look.at >= LOOK_MS) {
       this.#readLook(now);
     }
     advance(motion, now, motion);
     levelsAt(motion, now, this.#levels);
-    moment.t = steady && this.#stage.docked ? this.#instant : now / 1000;
+    moment.t = this.#facts.steady && this.#stage.docked ? this.#instant : now / 1000;
     moment.shift = motion.shift;
     moment.east = motion.east;
     moment.north = motion.north;
     moment.share = this.#calm.share;
+    moment.whole = whole;
     size.width = window.innerWidth;
     size.height = window.innerHeight;
     if (this.#stage.draw(size, this.#levels, moment)) {

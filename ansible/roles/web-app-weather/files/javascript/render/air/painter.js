@@ -19,7 +19,7 @@ export class AirPainter {
   }
 
   far(brush, sight, levels, moment) {
-    if (moment.turning || !falls(levels)) {
+    if (moment.whole || !falls(levels)) {
       this.forget();
       backdrop(brush, sight, levels, moment);
     } else {

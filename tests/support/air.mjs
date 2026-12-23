@@ -4,6 +4,7 @@ import {Sight} from "../../ansible/roles/web-app-weather/files/javascript/sky/si
 import {install} from "./browser.mjs";
 import {paper} from "./paper.mjs";
 
+const RAD = Math.PI / 180;
 export const INKS = ["cloud", "fog", "rain", "snow", "glow", "shade", "drop"];
 const TAGS = Object.fromEntries(INKS.map((name) => [name, name]));
 const COLORS = Object.fromEntries(INKS.map((name, index) => [name, [index, index, index]]));
@@ -20,7 +21,7 @@ function stamps() {
 }
 
 export const viewAt = (change = {}) => ({azimuth: 180, altitude: 0, fov: 180, horizon: 0.86, ...change});
-export const momentAt = (change = {}) => ({t: 1796817600, shift: 0, east: 0, north: 0, home: 180, share: 1, turning: true, ...change});
+export const momentAt = (change = {}) => ({t: 1796817600, shift: 0, east: 0, north: 0, home: 180, share: 1, whole: true, ...change});
 
 /**
  * Args:
@@ -112,3 +113,24 @@ export function airRaster(canvas, {width, height}) {
   const stacks = Array.from({length: width * height}, (_, index) => stackAt(canvas, (index % width) + 0.5, Math.floor(index / width) + 0.5));
   return {stacks, width, height};
 }
+
+/**
+ * Args:
+ *   view: where the sky looks, with the desktop lens of cosmos.
+ *   size: width and height of the picture.
+ *   spot: x and y in the picture.
+ * Returns:
+ *   the azimuth (0 to 360) and the altitude in degrees the spot shows.
+ */
+export function skySpot(view, {width, height}, {x, y}) {
+  const middle = view.horizon / (1 + (1.88 * view.altitude) / view.fov);
+  const side = ((x - width / 2) * view.fov * RAD) / width;
+  const rise = ((middle * height - y) * view.fov * RAD) / (1.88 * middle * height);
+  const [ahead, right, up] = [Math.cos(rise) * Math.cos(side), Math.cos(rise) * Math.sin(side), Math.sin(rise)];
+  const [tilt, turn] = [view.altitude * RAD, view.azimuth * RAD];
+  const [along, height3] = [ahead * Math.cos(tilt) - up * Math.sin(tilt), ahead * Math.sin(tilt) + up * Math.cos(tilt)];
+  const [north, east] = [along * Math.cos(turn) - right * Math.sin(turn), along * Math.sin(turn) + right * Math.cos(turn)];
+  return {azimuth: (Math.atan2(east, north) / RAD + 360) % 360, altitude: Math.asin(Math.min(1, Math.max(-1, height3))) / RAD};
+}
+
+export const apart = (first, second) => Math.hypot(((first.azimuth - second.azimuth + 540) % 360) - 180, first.altitude - second.altitude);

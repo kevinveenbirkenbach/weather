@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("@playwright/test");
+const { resolveTimeout } = require("./build/tests/timeouts.js");
 const { CELL_REQUEST, MOMENTS, PROVIDER_HEADER, STATES } = require("./build/tests/_shared.js");
 
 const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
@@ -27,7 +28,7 @@ async function picture(browser, name, moment, size) {
     }
   }, MOMENTS[moment]);
   await page.waitForFunction((wanted) => document.documentElement.getAttribute("data-weather-condition") === wanted, name);
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(resolveTimeout(900));
   await page.screenshot({ path: join(folder, `${name}-${moment}-${size}.png`) });
   await page.close();
 }
