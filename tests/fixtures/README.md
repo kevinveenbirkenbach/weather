@@ -2,7 +2,7 @@
 
 ## Provider answers
 
-[`ansible/roles/web-app-weather/files/playwright/fixtures/berlin/`](../../ansible/roles/web-app-weather/files/playwright/fixtures/berlin/)
+[`ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/`](../../ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/)
 holds one current-weather answer per provider for the cell `52.5/13.4`. It
 lives in the role, because the role's Playwright spec answers the page's
 Berlin requests with it in a core deploy, where only the role directory is
