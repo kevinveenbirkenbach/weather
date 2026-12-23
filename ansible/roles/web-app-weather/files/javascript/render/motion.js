@@ -18,7 +18,7 @@ export function interval(levels) {
   return visible(levels) ? DRIFTING_MS : 0;
 }
 
-const START = Object.freeze({east: 0, north: 0});
+export const START = Object.freeze({east: 0, north: 0});
 
 export function still(levels, now, {east, north} = START) {
   return {from: levels, to: levels, begin: now - TWEEN_MS, at: now, shift: 0, east, north};
@@ -46,7 +46,7 @@ export function advance(motion, now, out = {...motion}) {
 }
 
 export function aim(motion, levels, now) {
-  const start = motion === null ? still(EMPTY, now) : motion;
+  const start = motion === null ? still(EMPTY, now, START) : motion;
   const here = advance(start, now);
   return sameLevels(here.to, levels) ? here : {...here, from: levelsAt(here, now), to: levels, begin: now};
 }

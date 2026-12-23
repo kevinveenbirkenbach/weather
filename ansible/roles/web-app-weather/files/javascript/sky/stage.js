@@ -93,17 +93,21 @@ export class Stage {
     if (!this.docked) {
       return this.#drawToday(size, levels, moment);
     }
+    this.#ready(moment);
+    const both = reachesNear(levels);
+    if (!both) {
+      this.#panes.near.fit(0, 0);
+    }
+    return this.#drawAir("far", size, levels, moment) && (!both || this.#drawAir("near", size, levels, moment));
+  }
+
+  #ready(moment) {
     this.#tint.sprites ??= spritesOf(this.#tint.colors);
     if (this.turned) {
       this.#painter.forget();
       keepView(this.view, this.#drawn);
     }
     moment.home = restView(this.#latitude).azimuth;
-    const both = reachesNear(levels);
-    if (!both) {
-      this.#panes.near.fit(0, 0);
-    }
-    return this.#drawAir("far", size, levels, moment) && (!both || this.#drawAir("near", size, levels, moment));
   }
 
   #place() {

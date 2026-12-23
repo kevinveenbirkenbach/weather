@@ -10,7 +10,7 @@ const ENTRY = new URL("../../ansible/roles/web-app-weather/files/javascript/weat
 const BERLIN = {source: "https://weather.example.org", latitude: 52.52, longitude: 13.405, cookieDomain: "example.org"};
 const SETTLED = 20000;
 
-async function rainy(t, change = {rain: 2}) {
+async function rainy(t, change) {
   const sky = skyNode();
   const body = rainyNoon("open-meteo");
   Object.assign(body.current, change);
@@ -39,7 +39,7 @@ test("both pictures together hold at most half the pixels of the window, an eigh
 });
 
 test("a frame makes no canvas, no gradient and few drawing calls, at rest and while turning", async (t) => {
-  const world = await rainy(t);
+  const world = await rainy(t, {rain: 2});
   const {page, canvases} = world;
   const run = async (move) => {
     const [made, calls, gradients, frames] = [page.made.length, total(canvases, FRAME_CALLS), total(canvases, ["gradient"]), canvases[0].frames.length];
@@ -56,7 +56,7 @@ test("a frame makes no canvas, no gradient and few drawing calls, at rest and wh
 });
 
 test("a device whose frames take too long gets fewer drops while the visitor turns, and all of them back later", async (t) => {
-  const world = await rainy(t);
+  const world = await rainy(t, {rain: 2});
   const {page, canvases} = world;
   await turnFor(t, world, 5, 16);
   const many = drops(canvases);
@@ -70,7 +70,7 @@ test("a device whose frames take too long gets fewer drops while the visitor tur
 });
 
 test("slow steps of the visitor alone cost no drop", async (t) => {
-  const world = await rainy(t);
+  const world = await rainy(t, {rain: 2});
   await turnFor(t, world, 5, 16);
   const many = drops(world.canvases);
   await turnFor(t, world, 40, 90);

@@ -1,7 +1,7 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
 import {Calm} from "./calm.js";
 import {EMPTY, sameLevels} from "./levels.js";
-import {advance, aim, levelsAt, pace, settled, still, visible} from "./motion.js";
+import {START, advance, aim, levelsAt, pace, settled, still, visible} from "./motion.js";
 
 export const GAP_MS = 100;
 export const LOOK_MS = 1000;
@@ -106,7 +106,7 @@ export class Drawing {
     } else if (!this.#facts.steady) {
       this.#instant = this.#moment.t;
     }
-    return still(levels, now, last ?? undefined);
+    return still(levels, now, last ?? START);
   }
 
   #idle() {

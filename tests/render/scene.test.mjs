@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import * as weather from "../../ansible/roles/web-app-weather/files/javascript/weather.mjs";
+import {STATES as CASES, WIND} from "../support/cases.mjs";
 import {cosmosTones, sweep} from "../support/cosmos.mjs";
 import {wholePicture} from "../support/paper.mjs";
 import {meanLuminance, picture, pixel, rasterize, ratio, skyRow} from "../support/raster.mjs";
@@ -9,17 +10,9 @@ const SMALL = {width: 48, height: 27};
 const WIDE = {width: 1000, height: 600};
 const BERLIN = 52.5;
 const SYDNEY = -33.9;
-const WIND = {speed: 6, gust: 9, direction: 250};
 const T = 1796817600;
 const TAGS = {cloud: "cloud", fog: "fog", rain: "rain", snow: "snow", glow: "glow"};
-const STATES = {
-  clear: {condition: "clear", cloud: 0},
-  cloudy: {condition: "cloudy", cloud: 0.9},
-  fog: {condition: "fog", cloud: 0.3, fog: 0.9},
-  rain: {condition: "rain", cloud: 1, rain: 2.5},
-  snow: {condition: "snow", cloud: 1, snow: 1.2},
-  thunderstorm: {condition: "thunderstorm", cloud: 1, rain: 6, thunder: true},
-};
+const STATES = {...CASES, clear: {condition: "clear", cloud: 0}};
 const NAMES = Object.keys(STATES);
 const NOON = cosmosTones(45);
 const DUSK = cosmosTones(1.5);

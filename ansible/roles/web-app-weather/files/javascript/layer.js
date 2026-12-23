@@ -209,12 +209,7 @@ export class WeatherLayer extends Base {
     document.documentElement.setAttribute("data-weather-condition", this.#state.condition);
     this.dataset.scheme = luminance(readLook().text) >= 0.5 ? "dark" : "light";
     const cell = cellOf(this.#place());
-    const explore = cosmosSettings()?.explore === true;
-    if (this.#stage.hang(skyElement(), cell?.latitude ?? 0, explore)) {
-      this.#drawing.repaint();
-    }
-    const away = explore && !this.#stage.follows;
-    this.style.opacity = away ? "0" : "";
+    const away = this.#hang(cell?.latitude ?? 0);
     const drawing = this.mode === "full" || this.mode === "still";
     const covered = drawing && !surfacesCleared();
     this.toggleAttribute("data-covered", covered);
@@ -226,6 +221,16 @@ export class WeatherLayer extends Base {
     this.#drawing.show(cell ? levelsOf(this.#state, cell.latitude) : EMPTY, {
       steady: this.#still(), unseen: away || document.visibilityState === "hidden", clear: ["clear", "unknown"].includes(this.#state.condition),
     });
+  }
+
+  #hang(latitude) {
+    const explore = cosmosSettings()?.explore === true;
+    if (this.#stage.hang(skyElement(), latitude, explore)) {
+      this.#drawing.repaint();
+    }
+    const away = explore && !this.#stage.follows;
+    this.style.opacity = away ? "0" : "";
+    return away;
   }
 
   #quiet() {
