@@ -4,6 +4,8 @@ import {legibleColor, luminance} from "./legible.js";
 
 export const NIGHT = ["night", "astronomical", "nautical"];
 export const DUSK = ["civil", "golden"];
+const SHADE = {day: [96, 106, 122], golden: [104, 96, 110]};
+const DROP = {day: [92, 106, 134], golden: [104, 100, 124]};
 const WHITE = [255, 255, 255];
 
 function raw(look) {
@@ -22,6 +24,7 @@ function raw(look) {
 
 export function palette(look) {
   const colors = raw(look);
-  const all = {...colors, shade: mix(colors.cloud, look.top, 0.45)};
+  const [shade, drop] = [mix(colors.cloud, SHADE[look.stage] ?? look.top, 0.45), DROP[look.stage] ?? colors.rain];
+  const all = {...colors, shade, drop};
   return Object.fromEntries(Object.entries(all).map(([name, color]) => [name, legibleColor(color, look)]));
 }

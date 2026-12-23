@@ -1,8 +1,11 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
+import {clamp} from "../../math.js";
 import {BANDS, Fall} from "./fall.js";
 
-export const FAR = new Fall({seed: 53, count: 420, near: 5, far: 16, high: 26, low: -1, fall: 0.9, carry: 0.12, alpha: 0.8, size: 0.34, least: 1});
-export const NEAR = new Fall({seed: 59, count: 60, near: 1.6, far: 3.4, high: 7, low: -3, fall: 0.8, carry: 0.12, alpha: 0.75, size: 1.5, least: 3});
+export const FAR = new Fall({seed: 53, count: 620, near: 5, far: 18, high: 24, low: -1, fall: 0.9, carry: 0.12, alpha: 0.8, size: 0.34, least: 1});
+export const NEAR = new Fall({seed: 59, count: 220, near: 1.6, far: 4, high: 5, low: -1.2, fall: 0.8, carry: 0.12, alpha: 0.75, size: 1.9, least: 3});
+
+const EDGE = 0.6;
 
 const sway = (index, t) => 0.12 * Math.sin(t * 0.7 + index * 2.4);
 
@@ -17,6 +20,9 @@ export function thinSnow(brush, sight, levels, {t, share}) {
     brush.begin();
     for (let index = band; index < shown; index += BANDS) {
       FAR.pick(index, levels, t);
+      if (!FAR.near || !sight.faces(FAR.east, FAR.north, FAR.up)) {
+        continue;
+      }
       sight.place(FAR.east + sway(index, t), FAR.north + sway(index + 1, t), FAR.up);
       if (sight.holds(size)) {
         brush.dot(sight.x, sight.y, size);
@@ -30,10 +36,13 @@ export function nearSnow(brush, sight, levels, {t, share}) {
   const shown = NEAR.shown(levels.snow, share);
   for (let index = 0; index < shown; index += 1) {
     NEAR.pick(index, levels, t);
+    if (!NEAR.near || !sight.faces(NEAR.east, NEAR.north, NEAR.up)) {
+      continue;
+    }
     const size = Math.max(NEAR.spec.least, (NEAR.spec.size * sight.unit * 2) / NEAR.range);
     sight.lean(NEAR.east + sway(index, t), NEAR.north + sway(index + 1, t), NEAR.up);
     if (sight.holds(size)) {
-      brush.stamp("flake", sight, size, size, NEAR.spec.alpha);
+      brush.stamp("flake", sight, size, size, NEAR.spec.alpha * clamp((NEAR.spec.far - NEAR.range) / EDGE, 0, 1));
     }
   }
 }

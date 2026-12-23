@@ -1,11 +1,10 @@
-import {far, near} from "../../ansible/roles/web-app-weather/files/javascript/render/air/scene.js";
+import {AirPainter} from "../../ansible/roles/web-app-weather/files/javascript/render/air/painter.js";
 import {spritesOf} from "../../ansible/roles/web-app-weather/files/javascript/render/air/sprites.js";
 import {Sight} from "../../ansible/roles/web-app-weather/files/javascript/sky/sight.js";
 import {install} from "./browser.mjs";
 import {paper} from "./paper.mjs";
 
-const PAINT = {far, near};
-export const INKS = ["cloud", "fog", "rain", "snow", "glow", "shade"];
+export const INKS = ["cloud", "fog", "rain", "snow", "glow", "shade", "drop"];
 const TAGS = Object.fromEntries(INKS.map((name) => [name, name]));
 const COLORS = Object.fromEntries(INKS.map((name, index) => [name, [index, index, index]]));
 const COLOR = /^rgb\((\d+) \d+ \d+ \/ ([\d.e-]+)\)$/;
@@ -21,7 +20,7 @@ function stamps() {
 }
 
 export const viewAt = (change = {}) => ({azimuth: 180, altitude: 0, fov: 180, horizon: 0.86, ...change});
-export const momentAt = (change = {}) => ({t: 1796817600, shift: 0, east: 0, north: 0, home: 180, share: 1, ...change});
+export const momentAt = (change = {}) => ({t: 1796817600, shift: 0, east: 0, north: 0, home: 180, share: 1, turning: true, ...change});
 
 /**
  * Args:
@@ -37,7 +36,7 @@ export function airPicture(name, {levels, view = viewAt(), size, moment = moment
   brush.sprites = stamps();
   brush.clear(size.width, size.height);
   sight.aim(view, size.width, size.height);
-  PAINT[name](brush, sight, levels, moment);
+  new AirPainter()[name](brush, sight, levels, moment);
   brush.done();
   return canvas;
 }
@@ -57,6 +56,8 @@ export function sampled(sprite, u, v) {
       const spot = shade(color, x, y);
       if (blend === "source-atop") {
         over = spot;
+      } else if (blend === "destination-out") {
+        whole *= 1 - spot.alpha;
       } else {
         whole = spot.alpha + whole * (1 - spot.alpha);
       }

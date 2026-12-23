@@ -303,6 +303,7 @@ class FakeDocument extends EventTarget {
 
   createElement(tag) {
     const Defined = page.registry.get(tag);
+    page.made.push(tag);
     return Defined ? new Defined() : new FakeNode(tag);
   }
 
@@ -373,6 +374,7 @@ export function install(options) {
         globalThis.clearTimeout(timer);
       }
     },
+    requestAnimationFrame: (callback) => window.setTimeout(callback, page.frameMs),
     innerWidth: 320,
     innerHeight: 180,
   });
@@ -381,7 +383,7 @@ export function install(options) {
     document, window, timers, registry: new Map(), errors: [], observers: [], requests: [], storage: [], events: [], respond,
     media: {"(prefers-reduced-motion: reduce)": reduced, "(prefers-color-scheme: dark)": false},
     surfaces: {html: {backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none"}, body: {backgroundColor: covered ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", backgroundImage: "none"}},
-    look,
+    look, frameMs: 16, made: [],
     colorScheme: "normal",
   };
   document.visibilityState = hidden ? "hidden" : "visible";

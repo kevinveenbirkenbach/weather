@@ -40,6 +40,7 @@ export class Sight {
   #turn = [1, 0];
   #tilt = [1, 0];
   #middle = 0;
+  #behind = false;
 
   aim(view, width, height) {
     const square = Math.abs(view.horizon - 0.5 - view.altitude / view.fov) < LEVEL;
@@ -51,10 +52,15 @@ export class Sight {
     this.unit = Math.sqrt(this.kx * this.ky);
     this.low = view.horizon * height;
     this.#middle = middle * height;
+    this.#behind = view.fov > 180;
     this.#turn[0] = Math.cos(view.azimuth * RAD);
     this.#turn[1] = Math.sin(view.azimuth * RAD);
     this.#tilt[0] = Math.cos(view.altitude * RAD);
     this.#tilt[1] = Math.sin(view.altitude * RAD);
+  }
+
+  faces(east, north, up) {
+    return this.#behind || this.#tilt[0] * (this.#turn[1] * east + this.#turn[0] * north) + this.#tilt[1] * up > 0;
   }
 
   place(east, north, up) {

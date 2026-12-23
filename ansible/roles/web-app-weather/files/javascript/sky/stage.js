@@ -1,5 +1,5 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
-import {far, near} from "../render/air/scene.js";
+import {AirPainter} from "../render/air/painter.js";
 import {spritesOf} from "../render/air/sprites.js";
 import {lookKey, readLook} from "../render/look.js";
 import {css} from "../render/paint.js";
@@ -9,8 +9,7 @@ import {SLOTS, offersSlots} from "./dock.js";
 import {Pane} from "./pane.js";
 import {Sight, keepView, readView, restView, sameView} from "./sight.js";
 
-export const SCALE = {far: 0.5, near: 0.75};
-const PAINT = {far, near};
+export const SCALE = 0.5;
 const NO_TINT = Object.freeze({key: "", colors: null, inks: null, sprites: null});
 
 const reachesNear = ({rain, snow, fog}) => rain > 0 || snow > 0 || fog > 0;
@@ -22,6 +21,7 @@ export class Stage {
   #latitude = 0;
   #explore = false;
   #sight = new Sight();
+  #painter = new AirPainter();
   #drawn = {azimuth: NaN, altitude: NaN, fov: NaN, horizon: NaN};
   #tint = NO_TINT;
 
@@ -84,7 +84,10 @@ export class Stage {
       return this.#drawToday(size, levels, moment);
     }
     this.#tint.sprites ??= spritesOf(this.#tint.colors);
-    keepView(this.view, this.#drawn);
+    if (this.turned) {
+      this.#painter.forget();
+      keepView(this.view, this.#drawn);
+    }
     moment.home = restView(this.#latitude).azimuth;
     const near = reachesNear(levels) ? this.#drawAir("near", size, levels, moment) : this.#panes.near.fit(0, 0);
     return this.#drawAir("far", size, levels, moment) && near;
@@ -114,7 +117,7 @@ export class Stage {
 
   #drawAir(name, size, levels, moment) {
     const pane = this.#panes[name];
-    pane.fit(Math.ceil(size.width * SCALE[name]), Math.ceil(size.height * SCALE[name]));
+    pane.fit(Math.ceil(size.width * SCALE), Math.ceil(size.height * SCALE));
     if (!pane.brush) {
       return false;
     }
@@ -122,7 +125,7 @@ export class Stage {
     pane.brush.sprites = this.#tint.sprites;
     pane.brush.clear(pane.width, pane.height);
     this.#sight.aim(this.#drawn, pane.width, pane.height);
-    PAINT[name](pane.brush, this.#sight, levels, moment);
+    this.#painter[name](pane.brush, this.#sight, levels, moment);
     pane.brush.done();
     return true;
   }

@@ -7,8 +7,8 @@ export const GAP_MS = 100;
 export const LOOK_MS = 1000;
 export const LOOK_CHECK_MS = 60000;
 export const FRAME_BUDGET_MS = 25;
-export const TURN_BUDGET_MS = 34;
-export const TURN_PAUSE_MS = 250;
+export const TURN_BUDGET_MS = 45;
+export const PAUSE_MS = 1000;
 const NOTHING = Object.freeze({at: -Infinity, turned: -Infinity, look: "", visible: false});
 
 export class Drawing {
@@ -21,12 +21,13 @@ export class Drawing {
   #due = 0;
   #facts = {steady: false, unseen: false, clear: false};
   #levels = {...EMPTY};
-  #moment = {t: 0, shift: 0, east: 0, north: 0, home: 0, share: 1};
+  #moment = {t: 0, shift: 0, east: 0, north: 0, home: 0, share: 1, turning: false};
   #size = {width: 0, height: 0};
   #look = {key: "", at: -Infinity};
   #painted = {...NOTHING};
   #paints = 0;
   #instant = 0;
+  #turned = 0;
 
   constructor(stage, again) {
     this.#stage = stage;
@@ -64,11 +65,14 @@ export class Drawing {
       return;
     }
     const now = Date.now();
-    if (now - this.#painted.turned < TURN_PAUSE_MS) {
-      this.#calm.note(now - this.#painted.turned, TURN_BUDGET_MS);
-    }
     this.#painted.turned = now;
+    this.#moment.turning = true;
     this.#paint(now);
+    this.#moment.turning = false;
+    if (this.#turned === 0) {
+      this.#turned = now;
+      window.requestAnimationFrame(this.#next);
+    }
   }
 
   resize() {
@@ -137,6 +141,14 @@ export class Drawing {
     this.#due = now + wait;
     this.#timer = window.setTimeout(this.#frame, wait);
   }
+
+  #next = () => {
+    const took = Date.now() - this.#turned;
+    this.#turned = 0;
+    if (took < PAUSE_MS) {
+      this.#calm.note(took, TURN_BUDGET_MS);
+    }
+  };
 
   #frame = () => {
     this.#timer = null;

@@ -1,8 +1,8 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
+import {wrap} from "../../math.js";
 import {seeded} from "../random.js";
 
 export const BANDS = 3;
-const TURN = 2 * Math.PI;
 
 export function noise(index, cycle) {
   let value = Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(cycle | 0, 0x85ebca6b);
@@ -23,11 +23,15 @@ export class Fall {
   constructor(spec) {
     const next = seeded(spec.seed);
     this.#spec = spec;
-    this.#seeds = Float64Array.from({length: spec.count * 3}, next);
+    this.#seeds = Float64Array.from({length: spec.count * 2}, next);
   }
 
   get spec() {
     return this.#spec;
+  }
+
+  get near() {
+    return this.range >= this.#spec.near && this.range <= this.#spec.far;
   }
 
   shown(level, share) {
@@ -35,15 +39,14 @@ export class Fall {
   }
 
   pick(index, levels, t) {
-    const {near, far, high, low, fall, carry} = this.#spec;
-    this.speed = fall * (0.85 + 0.3 * this.#seeds[index * 3]);
-    this.range = near + ((far - near) * ((index % BANDS) + this.#seeds[index * 3 + 1])) / BANDS;
-    const age = (t * this.speed) / (high - low) + this.#seeds[index * 3 + 2];
+    const {far, high, low, fall, carry} = this.#spec;
+    this.speed = fall * (0.85 + 0.3 * this.#seeds[index * 2]);
+    const age = (t * this.speed) / (high - low) + this.#seeds[index * 2 + 1];
     const cycle = Math.floor(age);
     const left = ((1 - age + cycle) * (high - low)) / this.speed;
-    const azimuth = TURN * noise(index, cycle);
     this.up = low + left * this.speed;
-    this.east = this.range * Math.sin(azimuth) - levels.east * carry * left;
-    this.north = this.range * Math.cos(azimuth) - levels.north * carry * left;
+    this.east = wrap((2 * noise(index, cycle) - 1) * far - levels.east * carry * left, -far, far);
+    this.north = wrap((2 * noise(index, cycle + 0x5bd1) - 1) * far - levels.north * carry * left, -far, far);
+    this.range = Math.hypot(this.east, this.north);
   }
 }

@@ -36,6 +36,7 @@
   {"src": "render/air/fall.js", "dest": "render/air/fall.js"},
   {"src": "render/air/fog.js", "dest": "render/air/fog.js"},
   {"src": "render/air/glow.js", "dest": "render/air/glow.js"},
+  {"src": "render/air/painter.js", "dest": "render/air/painter.js"},
   {"src": "render/air/rain.js", "dest": "render/air/rain.js"},
   {"src": "render/air/scene.js", "dest": "render/air/scene.js"},
   {"src": "render/air/snow.js", "dest": "render/air/snow.js"},

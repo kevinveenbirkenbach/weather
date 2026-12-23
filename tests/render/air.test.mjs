@@ -108,9 +108,10 @@ test("near drops and flakes are fewer and larger than far ones", () => {
 });
 
 test("a frame of any condition takes few drawing calls, whatever falls, and makes no gradient of its own", () => {
-  for (const name of Object.keys(STATES)) {
-    for (const [side, most] of [["far", 75], ["near", 45]]) {
-      const canvas = airPicture(side, {levels: levels(name), size: SIZE});
+  const heaviest = {rain: levelsOf(settle({condition: "rain", cloud: 1, rain: 30, wind: WIND}), 52.5), snow: levelsOf(settle({condition: "snow", cloud: 1, snow: 9, wind: WIND}), 52.5)};
+  for (const [name, target] of Object.entries({...Object.fromEntries(Object.keys(STATES).map((state) => [state, levels(state)])), "heavy rain": heaviest.rain, "heavy snow": heaviest.snow})) {
+    for (const [side, most] of [["far", 60], ["near", 100]]) {
+      const canvas = airPicture(side, {levels: target, size: SIZE});
       const calls = FRAME_CALLS.reduce((sum, call) => sum + (canvas.calls[call] ?? 0), 0);
       assert.ok(calls <= most, `${name}, ${side}: ${calls} drawing calls`);
       assert.equal(canvas.calls.gradient ?? 0, 0);

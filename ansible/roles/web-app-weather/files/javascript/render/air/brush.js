@@ -29,6 +29,11 @@ export class AirBrush extends Brush {
     }
   }
 
+  lay(picture) {
+    this.context.globalAlpha = 1;
+    this.context.drawImage(picture, 0, 0);
+  }
+
   begin() {
     this.context.beginPath();
   }

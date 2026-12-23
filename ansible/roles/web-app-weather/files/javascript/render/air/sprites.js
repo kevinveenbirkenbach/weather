@@ -5,8 +5,9 @@ import {css} from "../paint.js";
 const CLOUD = {width: 256, height: 118};
 const DISC = 64;
 const LOBES = [
-  [62, 80, 44], [98, 58, 52], [140, 48, 56], [182, 66, 48], [212, 84, 36], [118, 82, 56], [166, 84, 52], [38, 88, 30],
+  [62, 82, 42], [98, 62, 52], [140, 57, 56], [182, 70, 48], [212, 86, 36], [118, 84, 54], [166, 86, 50], [38, 90, 28],
 ];
+const BASE = 0.78;
 
 const ink = (color, alpha) => css(color).replace(")", ` / ${alpha})`);
 
@@ -32,16 +33,21 @@ function round(color, stops) {
   return canvas;
 }
 
+function veil(context, blend, [from, to], [first, last]) {
+  const fade = context.createLinearGradient(0, from, 0, to);
+  fade.addColorStop(0, first);
+  fade.addColorStop(1, last);
+  context.globalCompositeOperation = blend;
+  context.fillStyle = fade;
+  context.fillRect(0, 0, CLOUD.width, CLOUD.height);
+}
+
 function cloud({cloud: lit, shade}) {
   const canvas = sheet(CLOUD.width, CLOUD.height);
   const context = canvas.getContext("2d");
   LOBES.forEach((lobe) => disc(context, lobe, lit, [0.9, 0.62]));
-  const under = context.createLinearGradient(0, CLOUD.height * 0.3, 0, CLOUD.height);
-  under.addColorStop(0, ink(shade, 0));
-  under.addColorStop(1, ink(shade, 0.9));
-  context.globalCompositeOperation = "source-atop";
-  context.fillStyle = under;
-  context.fillRect(0, 0, CLOUD.width, CLOUD.height);
+  veil(context, "source-atop", [CLOUD.height * 0.3, CLOUD.height], [ink(shade, 0), ink(shade, 0.9)]);
+  veil(context, "destination-out", [CLOUD.height * BASE, CLOUD.height], [ink(shade, 0), ink(shade, 1)]);
   return canvas;
 }
 
