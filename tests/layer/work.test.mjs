@@ -10,11 +10,11 @@ const ENTRY = new URL("../../ansible/roles/web-app-weather/files/javascript/weat
 const BERLIN = {source: "https://weather.example.org", latitude: 52.52, longitude: 13.405, cookieDomain: "example.org"};
 const SETTLED = 20000;
 
-async function rainy(t, change) {
+async function rainy(t, change, options = {}) {
   const sky = skyNode();
   const body = rainyNoon("open-meteo");
   Object.assign(body.current, change);
-  const page = await open(t, ENTRY, {config: BERLIN, respond: () => answer("open-meteo", body), prepare: (made) => made.document.body.prepend(sky)});
+  const page = await open(t, ENTRY, {config: BERLIN, respond: () => answer("open-meteo", body), prepare: (made) => made.document.body.prepend(sky), ...options});
   await pass(t, SETTLED);
   return {page, sky, canvases: ["air", "near"].map((slot) => canvasIn(sky, slot))};
 }
@@ -75,4 +75,14 @@ test("slow steps of the visitor alone cost no drop", async (t) => {
   const many = drops(world.canvases);
   await turnFor(t, world, 40, 90);
   assert.ok(drops(world.canvases) > many * 0.8, `${many} then ${drops(world.canvases)} drops`);
+});
+
+test("a still picture has all its drops after the slowest turn", async (t) => {
+  const world = await rainy(t, {rain: 2}, {reduced: true});
+  const {page, canvases} = world;
+  const before = drops(canvases);
+  page.frameMs = 90;
+  await turnFor(t, world, 360, 90);
+  assert.ok(before > 0);
+  assert.equal(drops(canvases), before);
 });

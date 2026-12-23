@@ -1,11 +1,13 @@
 # Notice
 
-weather is released under the MIT licence (see `LICENSE`). The library
-embeds no third-party data; the role carries one list derived from Natural
-Earth (below). In the browser it reads the current weather of a 0.1 degree
-grid cell from the deployment's own weather domain, whose cache asks one of
-the providers below; the layer's panel and `window.weather.state.credit` carry
-the credit line of the provider that answered.
+weather is released under the MIT licence (see `LICENSE`). The library embeds
+no third-party data. The role carries one list derived from Natural Earth and,
+for its tests alone, one recorded answer of Open-Meteo and one of Bright Sky
+(all below). In the browser the library reads the current weather of a 0.1
+degree grid cell from the deployment's own weather domain, whose cache asks
+one of the providers below; the layer's panel and
+`window.weather.state.credit` carry the credit line of the provider that
+answered.
 
 ## Weather providers
 
@@ -22,6 +24,11 @@ Terms to be checked by kvb-check-legal before release.
   <https://open-meteo.com/en/license>
 - **Required credit**: "Weather data by Open-Meteo.com", linked to
   <https://open-meteo.com/>
+- **Recorded for the tests**:
+  `ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/open-meteo.json`,
+  fetched at 2026-12-11T23:55:44Z and kept unchanged; the tests set the
+  weather they need on a copy in memory. Weather data by Open-Meteo.com, under
+  the licence above.
 
 ### DWD through Bright Sky
 
@@ -34,6 +41,9 @@ Terms to be checked by kvb-check-legal before release.
 - **Required credit**: the DWD as source ("Source: Deutscher Wetterdienst");
   the library shows "Source: Deutscher Wetterdienst, via Bright Sky", linked
   to <https://brightsky.dev/>
+- **Recorded for the tests**: `brightsky.json` in the same folder, fetched at
+  the same time and used in the same way. Source: Deutscher Wetterdienst, via
+  Bright Sky.
 
 ### OpenWeatherMap
 
@@ -47,6 +57,8 @@ Terms to be checked by kvb-check-legal before release.
   <https://openweathermap.org/full-price>
 - **Required credit**: "Weather data provided by OpenWeather", linked to
   <https://openweathermap.org/>
+- **Nothing recorded**: `openweathermap.json` in the same folder is written
+  from the documentation and holds made-up values.
 
 ## German cells: Natural Earth
 
@@ -101,8 +113,8 @@ Terms to be checked by kvb-check-legal before release.
   - `tests/fixtures/cosmos-sky.json` and `tests/support/cosmos.mjs`: the sky
     colour stops, the stage edges and the text choice of cosmos `astro.js`,
     used only by the legibility test to recreate the skies cosmos draws.
-  - `tests/support/browser.mjs`: the browser stub of cosmos
-    `tests/mount.test.mjs`, extended.
+  - `tests/support/browser.mjs` and `tests/support/platform.mjs`: the browser
+    stub of cosmos `tests/mount.test.mjs`, extended.
 
 ## mulberry32
 

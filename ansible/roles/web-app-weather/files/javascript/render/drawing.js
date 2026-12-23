@@ -133,6 +133,7 @@ export class Drawing {
   }
 
   #lookAgain() {
+    window.clearTimeout(this.#check);
     if (this.#painted.visible) {
       this.#check = window.setTimeout(this.#again, LOOK_CHECK_MS);
     }
@@ -182,7 +183,7 @@ export class Drawing {
     const moment = this.#moment;
     const size = this.#size;
     const frozen = this.#facts.steady && this.#stage.docked;
-    if (now - this.#look.at >= LOOK_MS) {
+    if (!this.#stage.docked || now - this.#look.at >= LOOK_MS) {
       this.#readLook(now);
     }
     if (!frozen) {
@@ -193,7 +194,7 @@ export class Drawing {
     moment.shift = motion.shift;
     moment.east = motion.east;
     moment.north = motion.north;
-    moment.share = this.#calm.share;
+    moment.share = this.#facts.steady ? 1 : this.#calm.share;
     moment.whole = whole;
     size.width = window.innerWidth;
     size.height = window.innerHeight;

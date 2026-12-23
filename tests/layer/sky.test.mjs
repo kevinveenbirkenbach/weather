@@ -174,6 +174,43 @@ test("a layer that is taken away takes its pictures out of the sky, and the one 
   assert.ok(panes.every((pane) => !sky.children.includes(pane)));
 });
 
+test("after a new window size a layer that is taken away stays away, and weather that is switched off stays off", async (t) => {
+  for (const [change, reduced] of [[{weather_code: 0, cloud_cover: 6, rain: 0}, false], [{rain: 2}, true]]) {
+    for (const [end, left] of [[(page) => page.layer().remove(), 2], [() => (globalThis.weather.settings = {mode: "off"}), 0]]) {
+      const sky = skyNode();
+      const page = await start(t, sky, {change, reduced});
+      await pass(t, MINUTE / 2);
+      page.window.innerWidth -= 100;
+      page.window.dispatchEvent(new Event("resize"));
+      await pass(t, 1000);
+      const layer = page.layer();
+      end(page);
+      await pass(t, 2000);
+      const [paints, condition] = [layer.paints, page.document.documentElement.getAttribute("data-weather-condition")];
+      await pass(t, 3 * MINUTE);
+      assert.equal(sky.children.length, left);
+      assert.equal(layer.paints, paints);
+      assert.equal(page.document.documentElement.getAttribute("data-weather-condition"), condition);
+      t.mock.timers.reset();
+    }
+  }
+});
+
+test("without the slots the next frame of the rain already has the new colours of cosmos", async (t) => {
+  const page = await start(t, skyNode({}), {look: {"--cosmos-sky-top": "#3a78c2", "--cosmos-sky-bottom": "#a8cdee", "--cosmos-text": "#000000", "--cosmos-stage": "day"}});
+  await pass(t, 20050);
+  const canvas = inLayer(page).find(drawnIn);
+  const inks = () => canvas.drawn.map(({color}) => String(color)).join();
+  await pass(t, 100);
+  const before = inks();
+  Object.assign(page.look, {"--cosmos-sky-top": "#101010", "--cosmos-sky-bottom": "#202020", "--cosmos-text": "#ffffff"});
+  await pass(t, 100);
+  const after = inks();
+  assert.notEqual(after, before);
+  await pass(t, 2000);
+  assert.deepEqual(new Set(inks().split("rgb")), new Set(after.split("rgb")));
+});
+
 test("weather that is switched off or covered leaves nothing in the sky", async (t) => {
   for (const leave of [
     () => (globalThis.weather.settings = {mode: "off"}),
