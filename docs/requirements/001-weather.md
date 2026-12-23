@@ -131,11 +131,12 @@ proposals the operator may revise:
     background is covered, as for cosmos: the layer draws nothing and
     keeps the values. Amended (owner 2026-12-23): over a sky with slots
     none for a clear sky either, even with a few percent of cloud; only
-    while the visitor turns the sky may the weather follow
-    each frame, one drawing for each `cosmos:view`. The two pictures of
-    decision 4 have half the window's width and height, make no canvas and
-    no gradient per frame, and drop rain and snow step by step while frames
-    take too long. A test counts the work, never milliseconds.
+    while the visitor turns the sky may the weather follow each frame, one
+    drawing for each `cosmos:view`. The two pictures of decision 4 have
+    half the window's width and height, a quarter while nothing falls. They
+    make no canvas and no gradient per frame, and drop rain and snow step
+    by step while frames take too long. A test counts the work, never
+    milliseconds.
 18. **Legibility**: no drawn weather lowers the contrast of
     `--cosmos-text` against the picture below 4.5:1 while
     `data-cosmos-legible` is `all`; the library clamps the luminance of

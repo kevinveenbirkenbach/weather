@@ -1,5 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
 import {AirPainter} from "../render/air/painter.js";
+import {falls} from "../render/air/scene.js";
 import {spritesOf} from "../render/air/sprites.js";
 import {lookKey, readLook} from "../render/look.js";
 import {css} from "../render/paint.js";
@@ -10,6 +11,7 @@ import {Pane} from "./pane.js";
 import {Sight, keepView, readView, restView, sameView} from "./sight.js";
 
 export const SCALE = 0.5;
+export const SOFT_SCALE = 0.25;
 const NO_TINT = Object.freeze({key: "", colors: null, inks: null, sprites: null});
 
 const reachesNear = ({rain, snow, fog}) => rain > 0 || snow > 0 || fog > 0;
@@ -129,7 +131,8 @@ export class Stage {
 
   #drawAir(name, size, levels, moment) {
     const pane = this.#panes[name];
-    pane.fit(Math.ceil(size.width * SCALE), Math.ceil(size.height * SCALE));
+    const scale = falls(levels) ? SCALE : SOFT_SCALE;
+    pane.fit(Math.ceil(size.width * scale), Math.ceil(size.height * scale));
     if (!pane.brush) {
       return false;
     }

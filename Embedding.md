@@ -91,7 +91,7 @@ With a `view` (`{azimuth, altitude, fov, horizon}` in degrees, `horizon` as a sh
 
 While `window.cosmos.settings.explore` is true the weather stays with a `view`, thin enough that a bright star at night keeps 4.5:1 against the sky around it; without one it fades to opacity 0 and stops drawing. A `<cosmos-sky>` that comes later, is replaced or is removed takes the pictures along; nothing has to be called.
 
-Both canvases have half the window's width and height. When frames take too long the slot pictures drop rain and snow step by step, down to a fifth, and bring them back when frames are quick again.
+Both canvases have half the window's width and height, a quarter while only clouds or fog are drawn. When frames take too long the slot pictures drop rain and snow step by step, down to a fifth, and bring them back when frames are quick again.
 
 ## Showing the weather behind an app
 

@@ -10,10 +10,10 @@ const ENTRY = new URL("../../ansible/roles/web-app-weather/files/javascript/weat
 const BERLIN = {source: "https://weather.example.org", latitude: 52.52, longitude: 13.405, cookieDomain: "example.org"};
 const SETTLED = 20000;
 
-async function rainy(t) {
+async function rainy(t, change = {rain: 2}) {
   const sky = skyNode();
   const body = rainyNoon("open-meteo");
-  Object.assign(body.current, {rain: 2});
+  Object.assign(body.current, change);
   const page = await open(t, ENTRY, {config: BERLIN, respond: () => answer("open-meteo", body), prepare: (made) => made.document.body.prepend(sky)});
   await pass(t, SETTLED);
   return {page, sky, canvases: ["air", "near"].map((slot) => canvasIn(sky, slot))};
@@ -29,10 +29,13 @@ async function turnFor(t, {page, sky}, steps, wait) {
   }
 }
 
-test("both pictures together hold fewer pixels than the window", async (t) => {
-  const {page, canvases} = await rainy(t);
-  const pixels = canvases.reduce((sum, {width, height}) => sum + width * height, 0);
-  assert.ok(pixels > 0 && pixels < page.window.innerWidth * page.window.innerHeight, `${pixels} pixels`);
+test("both pictures together hold at most half the pixels of the window, an eighth while nothing falls", async (t) => {
+  for (const [change, share] of [[{rain: 2}, 0.5], [{weather_code: 3, cloud_cover: 90, rain: 0}, 0.125], [{weather_code: 45, cloud_cover: 90, rain: 0, visibility: 200}, 0.125]]) {
+    const {page, canvases} = await rainy(t, change);
+    const pixels = canvases.reduce((sum, {width, height}) => sum + width * height, 0);
+    assert.ok(pixels > 0 && pixels <= page.window.innerWidth * page.window.innerHeight * share * 1.01, `${pixels} pixels`);
+    t.mock.timers.reset();
+  }
 });
 
 test("a frame makes no canvas, no gradient and few drawing calls, at rest and while turning", async (t) => {

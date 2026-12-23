@@ -26,15 +26,17 @@ const explore = (page, on) => {
 };
 
 const spots = (canvas) => canvas.drawn.filter(({shape}) => shape === "drawImage").map(({matrix}) => [matrix[4], matrix[5]]);
+const streaks = (canvas) => canvas.drawn.filter(({shape}) => shape === "stroke").reduce((sum, {path}) => sum + path.length, 0);
 const inLayer = (page) => page.layer().shadowRoot.find("canvas");
 const drawnIn = (canvas) => canvas.width > 0 && work(canvas) > 0;
 
 test("a sky that offers the slots gets the far picture between stars and ground and the near one in front of the ground", async (t) => {
   const sky = skyNode();
   const page = await start(t, sky);
-  await pass(t, 3000);
-  assert.ok(drawnIn(canvasIn(sky, "air")));
-  assert.ok(drawnIn(canvasIn(sky, "near")));
+  await pass(t, 20000);
+  const [far, near] = [streaks(canvasIn(sky, "air")), streaks(canvasIn(sky, "near"))];
+  assert.ok(near > 0 && far > near, `${far} drops behind the ground, ${near} in front of it`);
+  assert.ok(spots(canvasIn(sky, "air")).length > 0);
   assert.deepEqual(inLayer(page), []);
   assert.deepEqual(page.errors, []);
 });
