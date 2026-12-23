@@ -4,6 +4,7 @@ export const REST = Object.freeze({altitude: 0, fov: 180, horizon: 0.86});
 export const REACH = 0.94;
 const PARTS = ["azimuth", "altitude", "fov", "horizon"];
 const LEVEL = 0.005;
+const EDGE = 1e-6;
 const LEAN = 0.02;
 const AHEAD = 181;
 const SOUTHWARD = Object.freeze({...REST, azimuth: 180});
@@ -11,6 +12,11 @@ const NORTHWARD = Object.freeze({...REST, azimuth: 0});
 
 export function restView(latitude) {
   return latitude >= 0 ? SOUTHWARD : NORTHWARD;
+}
+
+function middleOf({horizon, altitude, fov}) {
+  const share = 1 + (2 * REACH * altitude) / fov;
+  return Math.abs(share) < EDGE ? REST.horizon : horizon / share;
 }
 
 export function readView(sky) {
@@ -46,7 +52,7 @@ export class Sight {
 
   aim(view, width, height) {
     const square = Math.abs(view.horizon - 0.5 - view.altitude / view.fov) < LEVEL;
-    const middle = square ? 0.5 : view.horizon / (1 + (2 * REACH * view.altitude) / view.fov);
+    const middle = square ? 0.5 : middleOf(view);
     this.width = width;
     this.height = height;
     this.ky = square ? height / view.fov : (2 * REACH * middle * height) / view.fov;

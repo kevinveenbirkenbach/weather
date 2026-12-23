@@ -10,7 +10,7 @@ test("the weather puts every place of the sky where the lens of the released cos
     const worst = await page.evaluate(async () => {
       const [{ Sight }, { lens, place, skyView }] = await Promise.all([import("/js/sky/sight.js"), import("/cosmos/view.js")]);
       const radian = Math.PI / 180;
-      const looks = [[180, 0, 180], [40, 0, 180], [200, 15, 90], [300, 40, 60], [180, 5, 30], [0, 0, 120]].map(([azimuth, altitude, fov]) => ({ azimuth, altitude, fov }));
+      const looks = [[180, 0, 180], [40, 0, 180], [200, 15, 90], [300, 40, 60], [180, 5, 30], [0, 0, 120], [150, 70, 60], [200, -30, 90], [180, -25, 47]].map(([azimuth, altitude, fov]) => ({ azimuth, altitude, fov }));
       const spots = [-5, 0, 12, 30, 55].flatMap((up) => [-0.45, -0.2, 0, 0.3, 0.45].map((side) => [up, side]));
       const off = (view) => {
         const real = lens(view, innerWidth, innerHeight);
@@ -25,7 +25,7 @@ test("the weather puts every place of the sky where the lens of the released cos
       };
       return looks.flatMap((look) => [skyView(look, 52.5, null), skyView({}, 52.5, look)]).map(off);
     });
-    expect(worst).toHaveLength(12);
+    expect(worst).toHaveLength(18);
     expect(Math.max(...worst), `pixels off at ${size.width}x${size.height}`).toBeLessThan(0.01);
   }
 });

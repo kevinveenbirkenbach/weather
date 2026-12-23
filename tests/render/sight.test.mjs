@@ -6,6 +6,8 @@ import {apart, skySpot, viewAt} from "../support/air.mjs";
 const SIZE = {width: 1280, height: 800};
 const RAD = Math.PI / 180;
 
+const horizonAt = (altitude, fov) => 0.86 * (1 + (1.88 * altitude) / fov);
+
 function placed(view, azimuth, altitude) {
   const sight = new Sight();
   sight.aim(view, SIZE.width, SIZE.height);
@@ -24,6 +26,27 @@ test("every place in the sky lands where the lens of cosmos shows it", () => {
       const {x, y} = placed(view, azimuth, altitude);
       const off = apart(skySpot(view, SIZE, {x, y}), {azimuth: (azimuth + 360) % 360, altitude});
       assert.ok(off < 1e-6, `${azimuth}/${altitude} is ${off} degrees off`);
+    }
+  }
+});
+
+test("a horizon far outside the window leaves every place where the lens of cosmos shows it", () => {
+  for (const [altitude, fov] of [[70, 60], [40, 30], [-20, 47], [-60, 90], [-80, 40]]) {
+    const view = viewAt({altitude, fov, horizon: horizonAt(altitude, fov)});
+    for (const [azimuth, up] of [[180, altitude + 8], [195, altitude - 8]]) {
+      const {x, y} = placed(view, azimuth, up);
+      const off = apart(skySpot(view, SIZE, {x, y}), {azimuth, altitude: up});
+      assert.ok(off < 1e-6, `${azimuth}/${up} is ${off} degrees off while looking at ${altitude}`);
+    }
+  }
+});
+
+test("a horizon exactly on the upper edge of the window moves nothing away", () => {
+  for (const [altitude, fov] of [[-25, 47], [-50, 94], [-75, 141]]) {
+    const beside = placed(viewAt({altitude: altitude - 0.001, fov, horizon: horizonAt(altitude - 0.001, fov)}), 185, altitude + 5);
+    for (const horizon of [0, 1e-17, horizonAt(altitude, fov)]) {
+      const {x, y} = placed(viewAt({altitude, fov, horizon}), 185, altitude + 5);
+      assert.ok(Math.hypot(x - beside.x, y - beside.y) < 1, `${x}, ${y} beside ${beside.x}, ${beside.y}`);
     }
   }
 });
