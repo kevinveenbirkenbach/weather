@@ -5,6 +5,7 @@ const {
   primaryDomain,
   libraryPath,
   PLACE,
+  canvases,
   frames,
   layer,
   paintsOf,
@@ -40,28 +41,25 @@ test("inside a frame the layer keeps the values and creates no canvas", async ({
   await inner.waitForLoadState();
   await pinPlace(inner, PLACE);
   await expect.poll(() => inner.evaluate(() => document.documentElement.getAttribute("data-weather-condition"))).toBe("rain");
-  const facts = await inner.evaluate(() => {
-    const element = document.querySelector("weather-layer");
-    return { mode: element.dataset.mode, canvas: Boolean(element.shadowRoot.querySelector("canvas")) };
-  });
-  expect(facts).toEqual({ mode: "values", canvas: false });
+  expect(await inner.evaluate(() => document.querySelector("weather-layer").dataset.mode)).toBe("values");
+  expect(await canvases(inner), "the frame creates no canvas").toBe(0);
 });
 
 test("a page whose body keeps a background gets no drawing, data-covered and the values", async ({ page }) => {
   await routeStates(page, "rain");
   await openPage(page, PLACE);
   await expect.poll(() => paintsOf(page)).toBeGreaterThan(0);
+  expect(await canvases(page), "the page draws before it is covered").toBeGreaterThan(0);
   await page.evaluate(() => {
     document.body.style.background = "rgb(20, 30, 40)";
     window.weather.refresh();
   });
   await expect(layer(page)).toHaveAttribute("data-covered", "");
   const covered = await page.evaluate(() => ({
-    canvas: Boolean(document.querySelector("weather-layer").shadowRoot.querySelector("canvas")),
     condition: window.weather.state.condition,
     rain: getComputedStyle(document.documentElement).getPropertyValue("--weather-rain").trim(),
   }));
-  expect(covered.canvas, "a covered page gets no canvas").toBe(false);
+  expect(await canvases(page), "a covered page gets no canvas").toBe(0);
   expect(covered.condition).toBe("rain");
   expect(Number(covered.rain), "the values stay").toBeGreaterThan(0);
 });

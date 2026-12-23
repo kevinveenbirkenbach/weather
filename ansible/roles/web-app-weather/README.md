@@ -54,7 +54,7 @@ applications:
 | `WEATHER_QUOTAS` | provider requests a minute per provider and front proxy instance, cache misses only: 6 for `open-meteo` and `brightsky`, 20 for `openweathermap`, below each documented free quota |
 | `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` | empty; the standalone page's default place |
 
-Open-Meteo's keyless endpoint is for non-commercial use; a commercial deployment sets `WEATHER_API_KEY` or pins another provider. The shared cache evicts a cell nobody asked for during 14 days, the inactive limit of the front proxy's cache zone. With the design service on, core loads the cosmos sky into the standalone page; the weather layer paints in front of it.
+Open-Meteo's keyless endpoint is for non-commercial use; a commercial deployment sets `WEATHER_API_KEY` or pins another provider. The shared cache evicts a cell nobody asked for during 14 days, the inactive limit of the front proxy's cache zone. With the design service on, core loads the cosmos sky into the standalone page; the weather draws into its slots, or in front of it when that cosmos has none.
 
 ## Limits
 

@@ -3,16 +3,15 @@ import {ask} from "./ask.js";
 import {MINUTE} from "./math.js";
 import {cellOf, cosmosPlace, placeFrom} from "./place.js";
 import {creditLink} from "./providers/index.js";
+import {Drawing} from "./render/drawing.js";
 import {luminance} from "./render/legible.js";
-import {EMPTY, levelsKey, levelsOf} from "./render/levels.js";
-import {lookKey, readLook} from "./render/look.js";
-import {advance, aim, levelsAt, pace, still, visible} from "./render/motion.js";
-import {paint} from "./render/paint.js";
-import {palette} from "./render/palette.js";
-import {scene} from "./render/scene.js";
+import {EMPTY, levelsOf} from "./render/levels.js";
+import {readLook} from "./render/look.js";
+import {SkyWatch, showsSky, skyElement} from "./sky/dock.js";
+import {Stage} from "./sky/stage.js";
 import {UNKNOWN, frozen, sameValues} from "./state.js";
 import {MODES, prefsCookie, readPrefs} from "./ui/cookie.js";
-import {Base, cosmosSettings, element, emit, rootSheet, sheet, surfacesCleared} from "./ui/dom.js";
+import {Base, cosmosSettings, emit, rootSheet, sheet, surfacesCleared} from "./ui/dom.js";
 import {HOTKEY, keysLabel} from "./ui/keys.js";
 import {Panel} from "./ui/panel.js";
 import {MARKS, propsCss} from "./ui/props.js";
@@ -20,31 +19,27 @@ import {LAYER_CSS} from "./ui/styles.js";
 import {CONDITION_LABELS, describe} from "./ui/words.js";
 
 export const REFRESH_MS = 15 * MINUTE;
-export const LOOK_CHECK_MS = MINUTE;
-export const GAP_MS = 100;
-const NOTHING = Object.freeze({at: -Infinity, levels: levelsKey(EMPTY), look: "", width: 0, height: 0, visible: false});
 
 export class WeatherLayer extends Base {
   static observedAttributes = ["latitude", "longitude", "source", "mode", "hotkey", "cookie-domain"];
   fallback = null;
   #root;
-  #canvas = null;
+  #stage;
+  #drawing;
+  #skies = new SkyWatch(() => this.refresh());
   #panel = null;
   #state = UNKNOWN;
   #asked = {key: null, at: -Infinity};
   #request = null;
   #askTimer = null;
-  #frameTimer = null;
-  #lookTimer = null;
-  #motion = null;
-  #painted = NOTHING;
-  #tint = null;
-  #paints = 0;
+  #calmer = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 
   constructor() {
     super();
     this.#root = this.attachShadow({mode: "open"});
     this.#root.adoptedStyleSheets = [sheet(LAYER_CSS)];
+    this.#stage = new Stage(this.#root);
+    this.#drawing = new Drawing(this.#stage, () => this.#show());
   }
 
   get state() {
@@ -52,7 +47,7 @@ export class WeatherLayer extends Base {
   }
 
   get paints() {
-    return this.#paints;
+    return this.#drawing.paints;
   }
 
   get hotkey() {
@@ -85,14 +80,20 @@ export class WeatherLayer extends Base {
   connectedCallback() {
     document.addEventListener("visibilitychange", this.#onChange);
     document.addEventListener("cosmos:change", this.#onChange);
+    document.addEventListener("cosmos:view", this.#onView);
     window.addEventListener("resize", this.#onResize);
+    this.#calmer?.addEventListener("change", this.#onChange);
+    this.#skies.start();
     this.refresh();
   }
 
   disconnectedCallback() {
     document.removeEventListener("visibilitychange", this.#onChange);
     document.removeEventListener("cosmos:change", this.#onChange);
+    document.removeEventListener("cosmos:view", this.#onView);
     window.removeEventListener("resize", this.#onResize);
+    this.#calmer?.removeEventListener("change", this.#onChange);
+    this.#skies.stop();
     this.#quiet();
     rootSheet().replaceSync("");
     MARKS.forEach((name) => document.documentElement.removeAttribute(name));
@@ -153,7 +154,7 @@ export class WeatherLayer extends Base {
   }
 
   #still() {
-    return this.mode === "still" || Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    return this.mode === "still" || Boolean(this.#calmer?.matches);
   }
 
   #ask() {
@@ -206,110 +207,31 @@ export class WeatherLayer extends Base {
   #show() {
     rootSheet().replaceSync(propsCss(this.#state));
     document.documentElement.setAttribute("data-weather-condition", this.#state.condition);
-    const look = readLook();
-    this.dataset.scheme = luminance(look.text) >= 0.5 ? "dark" : "light";
-    const explore = cosmosSettings()?.explore === true;
-    this.style.opacity = explore ? "0" : "";
+    this.dataset.scheme = luminance(readLook().text) >= 0.5 ? "dark" : "light";
+    const cell = cellOf(this.#place());
+    const away = this.#hang(cell?.latitude ?? 0);
     const drawing = this.mode === "full" || this.mode === "still";
-    const covered = drawing && !surfacesCleared();
+    const covered = drawing && !this.#stage.raised && !surfacesCleared();
     this.toggleAttribute("data-covered", covered);
     this.#syncPanel(covered);
-    window.clearTimeout(this.#lookTimer);
     if (!drawing || covered) {
-      this.#stopFrames();
-      this.#dropCanvas();
+      this.#drawing.clear();
       return;
     }
-    const now = Date.now();
-    const cell = cellOf(this.#place());
-    const levels = cell ? levelsOf(this.#state, cell.latitude) : EMPTY;
-    const steady = this.#still();
-    const unseen = explore || document.visibilityState === "hidden";
-    this.#motion = steady ? still(levels, now) : aim(this.#motion, levels, now);
-    if (steady || unseen) {
-      this.#stopFrames();
-    }
-    if (unseen) {
-      return;
-    }
-    if (this.#frameTimer === null && this.#stale(look)) {
-      this.#paintSoon();
-    } else if (steady && this.#painted.visible) {
-      this.#lookTimer = window.setTimeout(() => this.#show(), LOOK_CHECK_MS);
-    }
+    this.#drawing.show(cell ? levelsOf(this.#state, cell.latitude) : EMPTY, {
+      steady: this.#still(), unseen: away || document.visibilityState === "hidden", clear: ["clear", "unknown"].includes(this.#state.condition),
+    });
   }
 
-  #stale(look) {
-    const target = this.#motion.to;
-    if (!visible(target) && !this.#painted.visible) {
-      return false;
+  #hang(latitude) {
+    const settings = cosmosSettings();
+    const explore = settings?.explore === true;
+    if (this.#stage.hang(showsSky(settings) ? skyElement() : null, latitude, explore)) {
+      this.#drawing.repaint();
     }
-    if (!this.#still() && pace(this.#motion, Date.now()) > 0) {
-      return true;
-    }
-    return !this.#canvas || levelsKey(target) !== this.#painted.levels || lookKey(look) !== this.#painted.look
-      || window.innerWidth !== this.#painted.width || window.innerHeight !== this.#painted.height;
-  }
-
-  #paintSoon() {
-    window.clearTimeout(this.#frameTimer);
-    const gap = this.#still() ? GAP_MS : Math.max(GAP_MS, pace(this.#motion, Date.now()));
-    this.#frameTimer = window.setTimeout(() => this.#frame(), Math.max(0, this.#painted.at + gap - Date.now()));
-  }
-
-  #frame() {
-    this.#frameTimer = null;
-    if (!this.isConnected || document.visibilityState === "hidden" || !this.#motion) {
-      return;
-    }
-    const now = Date.now();
-    this.#motion = advance(this.#motion, now);
-    this.#draw(now);
-    if (this.#still()) {
-      this.#lookTimer = window.setTimeout(() => this.#show(), LOOK_CHECK_MS);
-      return;
-    }
-    const wait = pace(this.#motion, now);
-    if (wait) {
-      this.#frameTimer = window.setTimeout(() => this.#frame(), wait);
-    }
-  }
-
-  #draw(now) {
-    if (!this.#canvas) {
-      this.#canvas = this.#root.appendChild(element("canvas", {"aria-hidden": "true"}));
-    }
-    const context = this.#canvas.getContext("2d");
-    if (!context) {
-      return;
-    }
-    const [width, height] = [window.innerWidth, window.innerHeight];
-    if (this.#canvas.width !== width || this.#canvas.height !== height) {
-      this.#canvas.width = width;
-      this.#canvas.height = height;
-    }
-    const look = readLook();
-    const key = lookKey(look);
-    if (this.#tint?.key !== key) {
-      this.#tint = {key, colors: palette(look)};
-    }
-    const levels = levelsAt(this.#motion, now);
-    paint(context, scene(levels, this.#tint.colors, {width, height}, this.#motion.shift, now / 1000), width, height);
-    this.#paints += 1;
-    this.#painted = {at: now, levels: levelsKey(levels), look: key, width, height, visible: visible(levels)};
-  }
-
-  #stopFrames() {
-    window.clearTimeout(this.#frameTimer);
-    window.clearTimeout(this.#lookTimer);
-    this.#frameTimer = null;
-    this.#lookTimer = null;
-  }
-
-  #dropCanvas() {
-    this.#canvas?.remove();
-    this.#canvas = null;
-    this.#painted = NOTHING;
+    const away = explore && !this.#stage.follows;
+    this.style.opacity = away ? "0" : "";
+    return away;
   }
 
   #quiet() {
@@ -317,9 +239,7 @@ export class WeatherLayer extends Base {
     this.#askTimer = null;
     this.#request?.abort();
     this.#request = null;
-    this.#stopFrames();
-    this.#dropCanvas();
-    this.#motion = null;
+    this.#drawing.end();
   }
 
   #syncPanel(covered) {
@@ -335,9 +255,13 @@ export class WeatherLayer extends Base {
 
   #onChange = () => this.refresh();
 
-  #onResize = () => {
-    if (this.#canvas && this.#frameTimer === null && document.visibilityState !== "hidden" && cosmosSettings()?.explore !== true) {
-      this.#paintSoon();
+  #onView = () => {
+    if (this.#stage.strayed && this.mode !== "off") {
+      this.#show();
+    } else {
+      this.#drawing.turn();
     }
   };
+
+  #onResize = () => this.#drawing.resize();
 }

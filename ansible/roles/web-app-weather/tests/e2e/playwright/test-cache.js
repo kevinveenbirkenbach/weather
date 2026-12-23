@@ -28,12 +28,14 @@ const {
   openPage,
   digests,
   scanned,
+  needsCacheServer,
 } = require("./_shared");
 
 test.describe("the cell cache", () => {
   test.describe.configure({ mode: "serial" });
 
   test("a cell answers the provider's JSON as inert JSON with its provider and is a cache hit the second time", async ({ page }) => {
+    needsCacheServer("the cache hit and the inert headers come from the front proxy");
     test.setTimeout(resolveTimeout(120_000));
     const first = await fetched(page, BERLIN);
     expect(first.status()).toBe(200);
@@ -49,6 +51,7 @@ test.describe("the cell cache", () => {
   });
 
   test("a Range request gets the whole answer and a HEAD request the answer's headers", async ({ page }) => {
+    needsCacheServer("the front proxy drops the Range header, the local server never saw one");
     const whole = await ask(page, `/current/${BERLIN}.json`);
     const ranged = await askFrom(page, `/current/${BERLIN}.json`, OWN_ORIGIN, { Range: "bytes=0-9", "Accept-Encoding": "identity" });
     expect(ranged.status(), "a range of a provider answer is never served").toBe(200);
@@ -62,6 +65,7 @@ test.describe("the cell cache", () => {
   });
 
   test("German cells go to Bright Sky and every other cell to Open-Meteo, unless one provider is pinned", async ({ page }) => {
+    needsCacheServer("the front proxy's cell map picks the provider");
     test.setTimeout(resolveTimeout(300_000));
     for (const [cell, provider] of Object.entries(BY_PLACE)) {
       const response = await fetched(page, cell);
@@ -73,6 +77,7 @@ test.describe("the cell cache", () => {
   });
 
   test("a provider's answer other than 200 becomes the role's own 502 (runs with Bright Sky pinned)", async ({ page }) => {
+    needsCacheServer("the front proxy turns a provider's error into the role's own answer");
     test.skip(pinnedProvider !== "brightsky", "only Bright Sky answers a valid cell with an error: 404 where no station is near, as in the open sea");
     test.setTimeout(resolveTimeout(120_000));
     const response = await fetched(page, uncachedCell(0));
@@ -83,6 +88,7 @@ test.describe("the cell cache", () => {
   });
 
   test("a malformed or out-of-range cell answers 404 without a provider request", async ({ page }) => {
+    needsCacheServer("the front proxy's cell map refuses a malformed cell");
     for (const path of MALFORMED) {
       const response = await ask(page, path);
       expect(response.status(), `${path} must not reach a provider`).toBe(404);
@@ -92,6 +98,7 @@ test.describe("the cell cache", () => {
   });
 
   test("own origins get the CORS grant, foreign, lookalike and cross-site embedding requests get 403, a request without Origin is answered", async ({ page }) => {
+    needsCacheServer("the front proxy grants and refuses origins");
     const own = await ask(page, `/current/${BERLIN}.json`);
     expect(own.status()).toBe(200);
     expect(own.headers()["access-control-allow-origin"]).toBe(OWN_ORIGIN);
@@ -114,6 +121,7 @@ test.describe("the cell cache", () => {
   });
 
   test("the API key reaches no browser in a header, a body or a URL (skipped without a configured key)", async ({ page }) => {
+    needsCacheServer("the key lives in the front proxy's configuration only");
     expect(process.env.WEATHER_API_KEY_SHA256, "playwright.env names the key digest, empty without a key").toBeDefined();
     test.skip(!keyDigest, "no WEATHER_API_KEY is set, so there is no key to hide");
     expect(keyDigest, "the key digest is a SHA-256").toMatch(/^[0-9a-f]{64}$/);
@@ -130,6 +138,7 @@ test.describe("the cell cache", () => {
   });
 
   test("misses above the hop's limits are refused behind the cache while a cell of the same provider cached earlier keeps answering", async ({ page }) => {
+    needsCacheServer("the hop behind the front proxy's cache counts the misses");
     const control = "48.9/2.3";
     const provider = pinnedProvider || BY_PLACE[control];
     test.skip(provider === "brightsky", "Bright Sky has no station near the open-sea cells this test asks");
@@ -162,6 +171,7 @@ test.describe("the cell cache", () => {
   });
 
   test("a client above its own limit gets 429 in front of the cache, and a request within it passes", async ({ page }) => {
+    needsCacheServer("the front proxy counts the requests of a client");
     await expect
       .poll(async () => (await ask(page, `/current/${BERLIN}.json`)).status(), { message: "a request within the client limit passes", timeout: resolveTimeout(60_000) })
       .toBe(200);

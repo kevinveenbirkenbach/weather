@@ -2,7 +2,7 @@
 
 ## Provider answers
 
-[`ansible/roles/web-app-weather/files/playwright/fixtures/berlin/`](../../ansible/roles/web-app-weather/files/playwright/fixtures/berlin/)
+[`ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/`](../../ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/)
 holds one current-weather answer per provider for the cell `52.5/13.4`. It
 lives in the role, because the role's Playwright spec answers the page's
 Berlin requests with it in a core deploy, where only the role directory is
@@ -48,3 +48,12 @@ public coordinates of the cosmos requirement draft named in
 `null` without a place); `release` is today's release, which publishes the
 label only. Once cosmos ships the coordinates, `release` takes the shape of
 that release.
+
+## Whole picture
+
+`whole-picture.json` holds, for each condition, the SHA-256 of every canvas
+call the library made before it knew the slots of cosmos (the state of `main`
+on 2026-12-23): two window sizes and two instants each, in the order of
+`tests/support/cases.mjs`. `tests/render/whole.test.mjs` compares today's
+calls with them, so a page without the slots keeps its picture. A mark for each
+ink stands in place of its colour, so another colour changes no digest.

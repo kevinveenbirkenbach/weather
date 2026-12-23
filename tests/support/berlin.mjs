@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 
-const FIXTURES = new URL("../../ansible/roles/web-app-weather/files/playwright/fixtures/berlin/", import.meta.url);
+const FIXTURES = new URL("../../ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/", import.meta.url);
 const NOON = "2026-12-09T12:00:00Z";
 
 export const recorded = (provider) => JSON.parse(readFileSync(new URL(`${provider}.json`, FIXTURES), "utf8"));

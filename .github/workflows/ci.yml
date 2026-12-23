@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Fetch the pinned Natural Earth file and check its SHA-256
+        run: node tools/cells.mjs --fetch "$RUNNER_TEMP/ne.geojson"
+
+      - name: Run the unit tests
+        run: WEATHER_NATURAL_EARTH="$RUNNER_TEMP/ne.geojson" node --test "tests/**/*.test.mjs"
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests/e2e
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the released cosmos the pages show
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: kevinveenbirkenbach/cosmos
+          ref: a14ce66eae3886a6498a54e63ae606c014f9381f # v0.10.0
+          path: tests/e2e/build/cosmos
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Install Playwright
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Install the browser of the locked Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Stage the specs
+        run: node stage.mjs
+
+      - name: Run the role specs and the sky specs in Chromium
+        run: npx playwright test --config playwright.config.cjs
+
+      - name: Upload screenshots and report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright
+          path: |
+            tests/e2e/build/test-results
+            tests/e2e/build/report
+          retention-days: 14

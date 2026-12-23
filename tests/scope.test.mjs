@@ -6,11 +6,13 @@ const ROOTS = [new URL("../ansible/roles/web-app-weather/files/javascript/", imp
 const SKY = [
   /navigator\s*\.\s*geolocation|getCurrentPosition|watchPosition/,
   /resolvedOptions\(\)\s*\.\s*timeZone|\btimeZone\s*:/,
-  /\b(sunrise|sunset|solar|declination|ecliptic|ephemeris|julian|azimuth|equation of time|right ascension)\b/i,
+  /\b(sunrise|sunset|solar|declination|ecliptic|ephemeris|julian|equation of time|right ascension)\b/i,
   /\b[Ss]un(?![a-z])|\b[Mm]oon(?![a-z])|lunar/,
   /\b(Sirius|Polaris|Vega|Betelgeuse|Arcturus|Rigel)\b/,
   /\b(Europe|America|Asia|Africa|Australia|Pacific)\/[A-Z][a-z]+/,
 ];
+
+const COMPASS = {pattern: /azimuth/i, allowed: ["sky/sight.js", "sky/stage.js"]};
 
 const sources = () => ROOTS.flatMap((root) => readdirSync(root, {recursive: true}).filter((name) => /\.m?js$/.test(name)).map((name) => [name, readFileSync(new URL(name, root), "utf8")]));
 const sky = (text) => SKY.filter((pattern) => pattern.test(text));
@@ -21,6 +23,11 @@ test("no file of the library computes a sun or moon position, holds a star or ti
   for (const [name, text] of files) {
     assert.deepEqual(sky(text).map(String), [], name);
   }
+});
+
+test("only the modules that read the view of the sky and place the weather in it speak of a direction there", () => {
+  const speaking = sources().filter(([, text]) => COMPASS.pattern.test(text)).map(([name]) => name);
+  assert.deepEqual(speaking.filter((name) => !COMPASS.allowed.includes(name)), []);
 });
 
 test("negative control: a geolocation call, a sun position, a star and a time zone each fail the scope check", () => {

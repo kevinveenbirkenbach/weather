@@ -99,7 +99,7 @@ test("cosmos: without a pinned place the layer asks for the cell of the coordina
 test("screenshots of the six conditions at noon and at night", async ({ browser }, testInfo) => {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: "reduce" });
   const page = await context.newPage();
-  const pick = await routeStates(page, "clear");
+  const pick = await routeStates(page, "thunderstorm");
   await gotoOnion(page, `${appBaseUrl}/`);
   let cell = 0;
   for (const [moment, time] of Object.entries(MOMENTS)) {

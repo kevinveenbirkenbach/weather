@@ -1,8 +1,6 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
 export const LAYER_CSS = `
 :host { position: fixed; inset: 0; z-index: -1; display: block; pointer-events: none; contain: strict; transition: opacity 600ms ease; }
-canvas { display: block; width: 100%; height: 100%; }
-:host([data-covered]) canvas { display: none; }
 :host([data-scheme="light"]) { --base: #ffffff; }
 :host([data-scheme="dark"]) { --base: #000000; }
 .panel { pointer-events: auto; position: fixed; inset: 1rem 1rem auto auto; margin: 0; width: min(20rem, calc(100vw - 2rem)); box-sizing: border-box;

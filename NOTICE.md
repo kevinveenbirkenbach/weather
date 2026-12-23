@@ -87,6 +87,17 @@ Terms to be checked by kvb-check-legal before release.
   - `weather.mjs`: `mount` and `wire` from cosmos `cosmos.mjs`.
   - `render/legible.js`: `luminance` and `contrast` (the WCAG 2 formulas)
     from cosmos `astro.js`.
+  - `sky/sight.js`: the lens that maps a place in the sky to the window,
+    from `lens` and `place` of cosmos `view.js` at commit
+    `a14ce66eae3886a6498a54e63ae606c014f9381f` (v0.10.0).
+  - `tests/support/cosmos-sky.mjs`: the paint order and the explore mode of
+    cosmos `sky.js` and the host rules of `SKY_CSS` in `dom.js`, at the same
+    commit; it imports the released modules.
+  - `tests/e2e/`: the shims, `stage.mjs`, `serve.mjs`, the Playwright config
+    and the jobs of `.github/workflows/ci.yml`, from cosmos `tests/e2e/` and
+    `ci.yml` at the same commit.
+  - `tests/render/legible.test.mjs`: the tint of the ground from
+    `paintGround` of cosmos `view.js` at the same commit.
   - `tests/fixtures/cosmos-sky.json` and `tests/support/cosmos.mjs`: the sky
     colour stops, the stage edges and the text choice of cosmos `astro.js`,
     used only by the legibility test to recreate the skies cosmos draws.
@@ -96,6 +107,7 @@ Terms to be checked by kvb-check-legal before release.
 ## mulberry32
 
 - **Used in**: `render/random.js`, the seeded generator that places clouds,
-  drops and flakes.
+  drops and flakes, and its mixing step alone, which gives each drop a new
+  place whenever it falls again (`render/air/fall.js`).
 - **Author**: Tommy Ettinger
 - **Licence**: public domain

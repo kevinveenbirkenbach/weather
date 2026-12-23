@@ -38,7 +38,16 @@ Picked in the Harbour brainstorm (skills requirement 317, 2026-12-09):
    `--cosmos-sky-top`, `--cosmos-sky-bottom` and `--cosmos-stage`; without
    cosmos it tints from the page's `color-scheme`. While cosmos is in
    explore mode the layer fades out, so no cloud covers a star the visitor
-   picks.
+   picks. Amended (owner 2026-12-23): when `<cosmos-sky>` offers the slots
+   `air` and `near`, the weather draws two pictures into them: the far one
+   (glow, clouds, fog, thin rain and snow) between the stars and the
+   ground, the near one (few, larger drops and flakes, a breath of fog) in
+   front of the ground. With the sky's `view` the weather stays at its
+   place in the sky while the visitor turns, zooms or looks up, the wind
+   drives it in its true direction as seen from there, and explore mode
+   keeps it, thin enough that a picked star stays readable. Without slots
+   the picture stays as it was, pixel for pixel; without a view it faces
+   the equator and fades out in explore mode.
 5. **Real weather, selectable provider**: the current conditions come from
    a provider the deployment selects: Open-Meteo, DWD (through Bright Sky)
    or OpenWeatherMap in v1. One adapter per provider maps its answer to
@@ -120,7 +129,17 @@ proposals the operator may revise:
     drifting clouds and fog, none while the document is hidden; inside a
     frame only `values` runs. A page whose `html` or `body` keeps a
     background is covered, as for cosmos: the layer draws nothing and
-    keeps the values.
+    keeps the values. Amended (owner 2026-12-23): over a sky with slots
+    none for a clear sky either, even with a few percent of cloud; only
+    while the visitor turns the sky may the weather follow each frame, one
+    drawing for each `cosmos:view`; outside the explore mode only for a
+    turn of more than half a percent of the field of view (0.3 degrees at
+    60), so a trembling hand costs none. In the explore mode the sky lies
+    in front of the page, so there a covered page gets its pictures too.
+    The two pictures of decision 4 have half the window's width and height,
+    a quarter while nothing falls. They make no canvas and no gradient per
+    frame, and drop rain and snow step by step while frames take too long.
+    A test counts the work, never milliseconds.
 18. **Legibility**: no drawn weather lowers the contrast of
     `--cosmos-text` against the picture below 4.5:1 while
     `data-cosmos-legible` is `all`; the library clamps the luminance of
@@ -182,6 +201,8 @@ flowchart TD
       required credit of Open-Meteo, DWD with Bright Sky, and
       OpenWeatherMap.
 - [ ] `kvb-check-legal` reports no finding for the three providers' terms.
+      Waits for: a run that can open the providers' terms pages
+      (2026-12-23: the cloud session's network refused them).
 - [x] `ansible/roles/web-app-weather/` is the role: `README.md`,
       `meta/main.yml`, `meta/info.yml`, `meta/services.yml`,
       `meta/domains.yml`, `meta/license.yml`, `vars/main.yml` with
@@ -211,6 +232,7 @@ flowchart TD
       Bright Sky answers are recorded (2026-12-11T23:55Z, see
       `tests/fixtures/README.md`); the OpenWeatherMap answer is still
       written from its documentation, because its endpoint needs a key.
+      Waits for: an OpenWeatherMap key and one recorded answer.
 - [x] Every weather code a provider documents maps to exactly one
       `condition`; an undocumented code maps to `unknown`.
 - [x] 52.5200° N 13.4050° E becomes the cell `52.5/13.4`; the request URL
@@ -257,9 +279,34 @@ flowchart TD
       52.5° N 13.4° E and 69.6° N 18.9° E, `--cosmos-text` keeps 4.5:1
       against every drawn pixel while `data-cosmos-legible` is `all`.
 - [x] A page whose `body` keeps an opaque background gets no drawing and
-      the element carries `data-covered`; the values stay.
+      the element carries `data-covered`; the values stay. Only the explore
+      mode over a sky with slots lifts both, because the sky then lies in
+      front of the page.
 - [x] While `window.cosmos.settings.explore` is true the layer's opacity
-      is 0.
+      is 0. Amended (owner 2026-12-23): only without a `view` of the sky;
+      with one the weather stays, thin.
+- [x] Over a sky that offers the slots, clouds lie behind the ground and
+      near rain falls in front of it; a sky that comes later, is replaced
+      or is removed takes the pictures along (`tests/layer/sky.test.mjs`,
+      `tests/e2e/specs/sky-slots.spec.js`).
+- [x] Without the slots every canvas call is the call the library made
+      before it knew them (`tests/render/whole.test.mjs`).
+- [x] Clouds keep their azimuth and altitude while the visitor turns, zooms
+      or looks up, and every place lands where the lens of the released
+      cosmos puts it (`tests/render/air.test.mjs`,
+      `tests/e2e/specs/sky-view.spec.js`).
+- [x] A wind from the west drives the clouds to the left for a visitor who
+      faces south, to the right for one who faces north, and rain slants
+      with it (`tests/render/air.test.mjs`).
+- [x] In explore mode a bright star at night keeps 4.5:1 against the sky
+      around it through every weather (`tests/render/legible.test.mjs`).
+- [x] `--cosmos-text` keeps 4.5:1 with both pictures over each other
+      (`tests/render/legible.test.mjs`,
+      `tests/e2e/specs/sky-pictures.spec.js`).
+- [x] A frame makes no canvas and no gradient and stays below a counted
+      number of drawing calls; a device whose frames take too long gets
+      fewer drops (`tests/layer/work.test.mjs`,
+      `tests/render/calm.test.mjs`).
 - [x] `Alt+Shift+W` toggles the panel and `Esc` closes it; the key does
       nothing while focus is in `input`, `textarea`, `select` or a
       contenteditable; `hotkey` replaces it; a click on any
@@ -281,7 +328,7 @@ flowchart TD
 
 - [ ] An inventory group `web-app-weather` with `custom: true` and its
       pinned source makes core's `make roles-pull` place the role; every
-      core role lint passes on it.
+      core role lint passes on it. Waits for: core.
 - [x] `GET https://weather.<DOMAIN_PRIMARY>/current/52.5/13.4.json`
       answers 200 with the provider's JSON and the header
       `X-Weather-Provider`; the second request answers
@@ -298,21 +345,25 @@ flowchart TD
 - [ ] `WEATHER_PROVIDER` pins `open-meteo`, `brightsky` or
       `openweathermap` for every cell; an unknown name stops the deploy
       naming it; `openweathermap` without `WEATHER_API_KEY` stops the
-      deploy.
+      deploy. Waits for: a deploy with core, whose lookups the role's
+      templates and checks need.
 - [x] The API key appears in no response header, no response body and no
       URL a browser receives.
 - [ ] Provider requests carry the configured User-Agent and no cookie, no
-      `Authorization` and no forwarded client address.
+      `Authorization` and no forwarded client address. Waits for: a
+      deployed cache server.
 - [ ] With the provider unreachable the cache answers the last stored
-      answer for the cell.
+      answer for the cell. Waits for: a deployed cache server.
 - [x] A request from an origin outside `WEATHER_CORS_ORIGIN_PATTERN` gets
       403; a client above the rate limit gets 429.
-- [ ] No access log line holds a `/current/` path.
+- [ ] No access log line holds a `/current/` path. Waits for: a deployed
+      cache server.
 - [ ] A deploy publishes the library into
       `lookup('cdn', 'web-app-weather').role.release` with `?v=` and the
       library's content hash on every import;
       `/_infinito/cdn/roles/web-app-weather/latest/js/weather.js` answers
-      200 with a JavaScript MIME type on a designed app's vhost.
+      200 with a JavaScript MIME type on a designed app's vhost. Waits
+      for: a deploy with core.
 - [x] The standalone page at `https://weather.<DOMAIN_PRIMARY>/` shows the
       layer over the cosmos sky, the condition icon, temperature, wind
       and the credit line, without a container.
@@ -322,32 +373,50 @@ flowchart TD
 - [ ] A core requirement covers the head injection of `weather.js` with
       `data-weather` (`source`, `cookieDomain`) next to the cosmos line
       and the weather origin in `connect-src`; this requirement's
-      contract is its input.
+      contract is its input. Waits for: core.
 - [ ] Skills requirement 317 reads `window.weather.state.wind` for sails,
-      flags and smoke and names the weather tag it pins.
+      flags and smoke and names the weather tag it pins. Waits for: the
+      skills repository and the first release tag here.
 
 ### Tests
 
 - **Unit** (`node --test`)
   - [ ] Adapters on recorded answers of the three providers; the code
-        tables; an unknown code.
-  - [ ] Grid cell rounding at the poles, the date line and negative
-        coordinates.
-  - [ ] Place order, the missing place, the refresh timer and the hidden
-        document.
-  - [ ] Contrast over a day for every condition; the luminance step
-        limit; the frame budgets.
-  - [ ] Hotkey matcher, `data-weather` parsing, cookie codec.
-  - [ ] Negative controls: a swapped wind direction, a second decimal in
+        tables; an unknown code. Waits for: the recorded OpenWeatherMap
+        answer; the rest is done in `tests/providers.test.mjs`.
+  - [x] Grid cell rounding at the poles, the date line and negative
+        coordinates (`tests/place.test.mjs`: "cells round at the poles to
+        one cell per pole", "cells wrap at the date line into -180 to
+        179.9", "negative coordinates round to the nearest cell without a
+        negative zero").
+  - [x] Place order, the missing place, the refresh timer and the hidden
+        document (`tests/state.test.mjs`: "the place comes from the
+        element's attributes, ...", "without any place no request is sent
+        and the condition is unknown", "with the document visible the
+        library asks at most once in 15 minutes; with the document hidden
+        it asks never").
+  - [x] Contrast over a day for every condition; the luminance step
+        limit; the frame budgets (`tests/render/scene.test.mjs`,
+        `tests/render/legible.test.mjs`, `tests/layer/layer.test.mjs`,
+        `tests/layer/sky.test.mjs`).
+  - [x] Hotkey matcher, `data-weather` parsing, cookie codec
+        (`tests/codec.test.mjs`).
+  - [x] Negative controls: a swapped wind direction, a second decimal in
         the cell, a cloud color outside the clamp and an 11th frame in a
-        second each fail their test.
+        second each fail their test (the tests named "negative control" in
+        `tests/render/scene.test.mjs`, `tests/place.test.mjs` and
+        `tests/layer/layer.test.mjs`).
 - **Integration**
   - [ ] Core's `make roles-pull` places the role and its lints pass.
+        Waits for: core.
   - [ ] A compose deploy answers a cell from the cache, refuses a foreign
         origin and a malformed cell, hides the key and logs no place.
+        Waits for: a deploy with core.
 - **E2E**
-  - [ ] The role's Playwright spec opens the standalone page with fixed
+  - [x] The role's Playwright spec opens the standalone page with fixed
         states for the six conditions at a fixed noon and night, saves
         the screenshots, and checks the panel, the hotkey, the cookie,
         reduced motion, the framed `values` mode, the covered page and
-        the strict CSP.
+        the strict CSP (CI job `e2e` on
+        every pull request: `test-page.js`, `test-panel.js` and
+        `test-modes.js` of `tests/e2e/playwright` in the role).

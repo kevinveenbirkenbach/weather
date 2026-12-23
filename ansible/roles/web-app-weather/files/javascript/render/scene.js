@@ -5,14 +5,15 @@ import {glow} from "./painters/glow.js";
 import {rain} from "./painters/rain.js";
 import {snow} from "./painters/snow.js";
 
-export const FAINT = 0.002;
-
-export function scene(levels, colors, size, shift, t) {
-  return [
-    ...glow(levels.glow, colors.glow, size, t),
-    ...clouds(levels.cloud, colors.cloud, size, shift),
-    ...fog(levels.fog, colors.fog, size, shift),
-    ...rain(levels.rain, levels.drift, colors.rain, size, shift, t),
-    ...snow(levels.snow, colors.snow, size, shift, t),
-  ].filter((command) => command.alpha > FAINT);
+export function scene(brush, levels, colors, size, moment) {
+  brush.tint(colors.glow);
+  glow(brush, levels.glow, size, moment);
+  brush.tint(colors.cloud);
+  clouds(brush, levels.cloud, size, moment);
+  brush.tint(colors.fog);
+  fog(brush, levels.fog, size, moment);
+  brush.pen(colors.rain, Math.max(1, size.height / 700));
+  rain(brush, levels, size, moment);
+  brush.tint(colors.snow);
+  snow(brush, levels.snow, size, moment);
 }

@@ -1,3 +1,6 @@
+import {FakeContext} from "./canvas.mjs";
+import {FakeObserver, clock, network, registry, styles, tell} from "./platform.mjs";
+
 let page = null;
 
 const SELECTOR = /^([a-z][a-z0-9-]*)?(?:\[([a-z-]+)\])?$/;
@@ -43,17 +46,6 @@ function disconnect(node) {
   each(node, (child) => lifecycle(child, "disconnectedCallback"), true);
 }
 
-function context2d(canvas) {
-  const calls = (name) => () => {
-    canvas.calls[name] = Object.hasOwn(canvas.calls, name) ? canvas.calls[name] + 1 : 1;
-  };
-  return {
-    clearRect: () => canvas.frames.push(Date.now()),
-    fillRect: calls("fillRect"), beginPath: calls("beginPath"), ellipse: calls("ellipse"), fill: calls("fill"),
-    moveTo: calls("moveTo"), lineTo: calls("lineTo"), stroke: calls("stroke"),
-  };
-}
-
 function registeredName(Constructor) {
   const entry = [...(page?.registry ?? [])].find(([, Defined]) => Defined === Constructor);
   return entry ? entry[0] : "";
@@ -78,6 +70,8 @@ export class FakeNode extends EventTarget {
     this.text = "";
     this.frames = [];
     this.calls = {};
+    this.drawn = [];
+    this.context = null;
     this.width = 300;
     this.height = 150;
     const self = this;
@@ -130,6 +124,7 @@ export class FakeNode extends EventTarget {
     const old = this.getAttribute(name);
     this.mutations.push(name);
     this.attributes.set(name, String(value));
+    tell(page?.observers ?? [], {type: "attributes", attributeName: name, oldValue: old, target: this, addedNodes: [], removedNodes: []});
     if (this.constructor.observedAttributes?.includes(name)) {
       lifecycle(this, "attributeChangedCallback", name, old, String(value));
     }
@@ -180,6 +175,7 @@ export class FakeNode extends EventTarget {
     if (child.isConnected) {
       connect(child);
     }
+    tell(page?.observers ?? [], {target: this, addedNodes: [child], removedNodes: []});
   }
 
   append(...nodes) {
@@ -217,6 +213,7 @@ export class FakeNode extends EventTarget {
     if (connected) {
       disconnect(this);
     }
+    tell(page?.observers ?? [], {target: parent, addedNodes: [], removedNodes: [this]});
   }
 
   replaceChildren(...nodes) {
@@ -269,7 +266,8 @@ export class FakeNode extends EventTarget {
   }
 
   getContext() {
-    return context2d(this);
+    this.context ??= new FakeContext(this);
+    return this.context;
   }
 }
 
@@ -306,6 +304,7 @@ class FakeDocument extends EventTarget {
 
   createElement(tag) {
     const Defined = page.registry.get(tag);
+    page.made.push(tag);
     return Defined ? new Defined() : new FakeNode(tag);
   }
 
@@ -340,60 +339,17 @@ function storage(name) {
 
 const PLAIN_PAGE = Object.freeze({
   framed: false, reduced: false, hidden: false, cookie: "", config: null, cosmos: null, sky: false, covered: false, look: {}, respond: () => new Error("offline"),
+  prepare: () => {},
 });
 
-const timerDelay = (delay) => (Number.isFinite(Number(delay)) ? Math.max(0, Number(delay)) : 0);
-
-/**
- * Args:
- *   options: the page facts that differ from PLAIN_PAGE (framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond).
- * Returns:
- *   the fake page the library runs in.
- */
-export function install(options) {
-  const unknown = Object.keys(options).filter((name) => !Object.hasOwn(PLAIN_PAGE, name));
-  if (unknown.length > 0) {
-    throw new TypeError(`install: unknown page option ${unknown.join(", ")}; known are ${Object.keys(PLAIN_PAGE).join(", ")}`);
-  }
-  const {framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond} = {...PLAIN_PAGE, ...options};
-  const document = new FakeDocument();
-  const window = new EventTarget();
-  const timers = new Map();
-  Object.assign(window, {
-    setTimeout: (callback, delay, ...args) => {
-      const wait = timerDelay(delay);
-      const timer = globalThis.setTimeout((...values) => {
-        timers.delete(timer);
-        callback(...values);
-      }, wait, ...args);
-      timers.set(timer, Date.now() + wait);
-      return timer;
-    },
-    clearTimeout: (timer) => {
-      if (timer) {
-        timers.delete(timer);
-        globalThis.clearTimeout(timer);
-      }
-    },
-    innerWidth: 320,
-    innerHeight: 180,
-  });
-  window.top = framed ? {} : window;
-  page = {
-    document, window, timers, registry: new Map(), errors: [], observers: [], requests: [], storage: [], events: [], respond,
-    media: {"(prefers-reduced-motion: reduce)": reduced, "(prefers-color-scheme: dark)": false},
-    surfaces: {html: {backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none"}, body: {backgroundColor: covered ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", backgroundImage: "none"}},
-    look,
-    colorScheme: "normal",
-  };
-  document.visibilityState = hidden ? "hidden" : "visible";
+function dress(document, {cookie, config: settings, sky}) {
   if (cookie) {
     document.cookie = cookie;
     document.cookieWrites.length = 0;
   }
-  if (config) {
+  if (settings) {
     const script = new FakeNode("script");
-    script.setAttribute("data-weather", JSON.stringify(config));
+    script.setAttribute("data-weather", JSON.stringify(settings));
     document.head.append(script);
   }
   if (sky) {
@@ -402,53 +358,52 @@ export function install(options) {
   for (const name of ["weather:change", "weather:open", "weather:close"]) {
     document.addEventListener(name, (event) => page.events.push([name, event.detail]));
   }
-  class FakeObserver {
-    constructor(callback) {
-      this.callback = callback;
-      this.targets = [];
-      page.observers.push(this);
-    }
+}
 
-    observe(target) {
-      this.targets.push(target);
-    }
-
-    disconnect() {
-      this.targets = [];
-    }
-  }
-  const customElements = {
-    define: (name, Defined) => page.registry.set(name, Defined),
-    get: (name) => page.registry.get(name),
-  };
-  const fetch = async (url, init) => {
-    page.requests.push({url, at: Date.now(), init});
-    const reply = page.respond(url);
-    if (reply instanceof Error) {
-      throw reply;
-    }
-    return {
-      ok: reply.status >= 200 && reply.status < 300,
-      status: reply.status,
-      headers: {get: (name) => (name.toLowerCase() === "x-weather-provider" ? reply.provider : null)},
-      json: async () => (typeof reply.body === "string" ? JSON.parse(reply.body) : structuredClone(reply.body)),
-    };
-  };
-  const getComputedStyle = (node) => {
-    const surface = node === document.body ? page.surfaces.body : node === document.documentElement ? page.surfaces.html : {};
-    return {...surface, colorScheme: page.colorScheme, getPropertyValue: (name) => (node === document.documentElement ? page.look[name] ?? "" : "")};
-  };
-  const matchMedia = (query) => ({matches: Boolean(page.media[query]), addEventListener() {}, removeEventListener() {}});
+function takeOver(cosmos) {
+  const {document, window, observers} = page;
   Object.assign(globalThis, {
-    HTMLElement: FakeNode, customElements, document, window, CSSStyleSheet: FakeSheet, MutationObserver: FakeObserver, fetch, getComputedStyle, matchMedia,
+    HTMLElement: FakeNode, CSSStyleSheet: FakeSheet, document, window, cosmos, customElements: registry(page), fetch: network(page), ...styles(page),
+    MutationObserver: class extends FakeObserver {
+      constructor(callback) {
+        super(callback, observers);
+      }
+    },
     location: {protocol: "https:", hash: "", hostname: "app.example.org"},
-    cosmos,
   });
   for (const name of ["localStorage", "sessionStorage"]) {
     Object.defineProperty(globalThis, name, {value: storage(name), configurable: true, writable: true});
   }
   Object.defineProperty(globalThis, "indexedDB", {value: {open: (...args) => page.storage.push(["indexedDB", "open", ...args])}, configurable: true, writable: true});
-  page.mutate = () => page.observers.forEach((observer) => observer.targets.length && observer.callback([], observer));
+}
+
+/**
+ * Args:
+ *   options: the page facts that differ from PLAIN_PAGE (framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond, prepare).
+ * Returns:
+ *   the fake page the library runs in.
+ */
+export function install(options) {
+  const unknown = Object.keys(options).filter((name) => !Object.hasOwn(PLAIN_PAGE, name));
+  if (unknown.length > 0) {
+    throw new TypeError(`install: unknown page option ${unknown.join(", ")}; known are ${Object.keys(PLAIN_PAGE).join(", ")}`);
+  }
+  const {framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond, prepare} = {...PLAIN_PAGE, ...options};
+  const document = new FakeDocument();
+  const timers = new Map();
+  const window = Object.assign(new EventTarget(), clock(timers, () => page.frameMs), {innerWidth: 320, innerHeight: 180});
+  window.top = framed ? {} : window;
+  page = {
+    document, window, timers, registry: new Map(), errors: [], observers: [], requests: [], storage: [], events: [], respond,
+    media: {"(prefers-reduced-motion: reduce)": reduced, "(prefers-color-scheme: dark)": false}, motion: new EventTarget(),
+    surfaces: {html: {backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none"}, body: {backgroundColor: covered ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", backgroundImage: "none"}},
+    look, frameMs: 16, made: [],
+    colorScheme: "normal",
+  };
+  document.visibilityState = hidden ? "hidden" : "visible";
+  dress(document, {cookie, config, sky});
+  takeOver(cosmos);
+  page.mutate = () => page.observers.forEach((observer) => observer.watches.length && observer.callback([], observer));
   page.layer = () => document.querySelector("weather-layer");
   page.canvas = () => page.layer()?.shadowRoot.find("canvas")[0] ?? null;
   page.key = (props, target) => {
@@ -457,6 +412,7 @@ export function install(options) {
     return event;
   };
   page.press = (props) => page.key(props, document.body);
+  prepare(page);
   return page;
 }
 

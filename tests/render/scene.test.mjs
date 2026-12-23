@@ -1,31 +1,25 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import * as weather from "../ansible/roles/web-app-weather/files/javascript/weather.mjs";
-import {cosmosTones, sweep} from "./support/cosmos.mjs";
-import {meanLuminance, picture, pixel, rasterize, ratio, skyRow} from "./support/raster.mjs";
+import * as weather from "../../ansible/roles/web-app-weather/files/javascript/weather.mjs";
+import {STATES as CASES, WIND} from "../support/cases.mjs";
+import {cosmosTones, sweep} from "../support/cosmos.mjs";
+import {wholePicture} from "../support/paper.mjs";
+import {meanLuminance, picture, pixel, rasterize, ratio, skyRow} from "../support/raster.mjs";
 
 const SMALL = {width: 48, height: 27};
 const WIDE = {width: 1000, height: 600};
 const BERLIN = 52.5;
 const SYDNEY = -33.9;
-const WIND = {speed: 6, gust: 9, direction: 250};
 const T = 1796817600;
 const TAGS = {cloud: "cloud", fog: "fog", rain: "rain", snow: "snow", glow: "glow"};
-const STATES = {
-  clear: {condition: "clear", cloud: 0},
-  cloudy: {condition: "cloudy", cloud: 0.9},
-  fog: {condition: "fog", cloud: 0.3, fog: 0.9},
-  rain: {condition: "rain", cloud: 1, rain: 2.5},
-  snow: {condition: "snow", cloud: 1, snow: 1.2},
-  thunderstorm: {condition: "thunderstorm", cloud: 1, rain: 6, thunder: true},
-};
+const STATES = {...CASES, clear: {condition: "clear", cloud: 0}};
 const NAMES = Object.keys(STATES);
 const NOON = cosmosTones(45);
 const DUSK = cosmosTones(1.5);
 const NIGHT = cosmosTones(-30);
 
 const levels = (name) => weather.levelsOf(weather.settle({...STATES[name], wind: WIND}), BERLIN);
-const frame = (target, shift, t) => rasterize(weather.scene(target, TAGS, SMALL, shift, t), SMALL.width, SMALL.height);
+const frame = (target, shift, t) => rasterize(wholePicture(target, TAGS, SMALL, shift, t), SMALL.width, SMALL.height);
 const strictFor = (look) => look.legible === "all";
 
 function median(values) {
@@ -41,8 +35,8 @@ function driftSign(target, layer) {
   const before = weather.still(target, 0);
   const after = weather.advance(before, 1000);
   const pick = (commands) => commands.filter((command) => command.color === layer).map((command) => ("x" in command ? command.x : command.x1));
-  const from = pick(weather.scene(target, TAGS, WIDE, before.shift, 100));
-  const to = pick(weather.scene(target, TAGS, WIDE, after.shift, 101));
+  const from = pick(wholePicture(target, TAGS, WIDE, before.shift, 100));
+  const to = pick(wholePicture(target, TAGS, WIDE, after.shift, 101));
   const moved = from.map((x, index) => to[index] - x).filter((dx) => Math.abs(dx) < WIDE.width / 4);
   return Math.sign(Math.round(median(moved) * 100) / 100);
 }

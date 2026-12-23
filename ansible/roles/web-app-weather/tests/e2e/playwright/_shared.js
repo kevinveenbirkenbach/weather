@@ -1,5 +1,5 @@
 const { createHash } = require("node:crypto");
-const { expect } = require("@playwright/test");
+const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 const { decodeDotenvQuotedValue, gotoOnion, normalizeBaseUrl, requireDotenvValue } = require("./personas");
 
@@ -94,13 +94,15 @@ const fetched = async (page, cell) => {
     .not.toBe(429);
   return response;
 };
-const sha256 =(text) => createHash("sha256").update(text).digest("hex");
+const needsCacheServer = (reason) => test.skip(process.env.WEATHER_CACHE_SERVER === "absent", `no cache server in this run: ${reason}`);
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 const frames = (page, count) =>
   page.evaluate((left) => new Promise((done) => {
     const step = () => (--left > 0 ? requestAnimationFrame(step) : done());
     requestAnimationFrame(step);
   }), count);
 const layer = (page) => page.locator("weather-layer");
+const canvases = (target) => target.locator("weather-layer canvas, cosmos-sky > [slot] canvas").count();
 const paintsOf = (page) => page.evaluate(() => document.querySelector("weather-layer").paints);
 const panelOpen = (page) => page.evaluate(() => window.weather.settings.open);
 const conditionOf = (page) => page.evaluate(() => document.documentElement.getAttribute("data-weather-condition"));
@@ -186,6 +188,7 @@ module.exports = {
   sha256,
   frames,
   layer,
+  canvases,
   paintsOf,
   panelOpen,
   conditionOf,
@@ -195,4 +198,5 @@ module.exports = {
   servePage,
   digests,
   scanned,
+  needsCacheServer,
 };
