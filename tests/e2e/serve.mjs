@@ -24,7 +24,6 @@ const files = new Map([["/index.css", join(role, "files/index.css")], ...modules
 const skies = {
   "/": existsSync(cosmos) ? '<script type="module" src="/cosmos/cosmos.js" data-cosmos="{}"></script>' : "",
   "/hills": '<script type="module" src="/support/cosmos-sky.mjs" data-cosmos="{}"></script>',
-  "/plain": "",
 };
 const guests = new Map([
   ...(existsSync(cosmos) ? json(cosmos, "modules.json").map(({ src, dest }) => [`/cosmos/${dest}`, join(cosmos, "javascript", src)]) : []),

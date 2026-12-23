@@ -1,5 +1,5 @@
 import {FakeContext} from "./canvas.mjs";
-import {FakeObserver, tell} from "./observer.mjs";
+import {FakeObserver, clock, network, registry, styles, tell} from "./platform.mjs";
 
 let page = null;
 
@@ -341,52 +341,7 @@ const PLAIN_PAGE = Object.freeze({
   prepare: () => {},
 });
 
-const timerDelay = (delay) => (Number.isFinite(Number(delay)) ? Math.max(0, Number(delay)) : 0);
-
-/**
- * Args:
- *   options: the page facts that differ from PLAIN_PAGE (framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond, prepare).
- * Returns:
- *   the fake page the library runs in.
- */
-export function install(options) {
-  const unknown = Object.keys(options).filter((name) => !Object.hasOwn(PLAIN_PAGE, name));
-  if (unknown.length > 0) {
-    throw new TypeError(`install: unknown page option ${unknown.join(", ")}; known are ${Object.keys(PLAIN_PAGE).join(", ")}`);
-  }
-  const {framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond, prepare} = {...PLAIN_PAGE, ...options};
-  const document = new FakeDocument();
-  const window = new EventTarget();
-  const timers = new Map();
-  Object.assign(window, {
-    setTimeout: (callback, delay, ...args) => {
-      const wait = timerDelay(delay);
-      const timer = globalThis.setTimeout((...values) => {
-        timers.delete(timer);
-        callback(...values);
-      }, wait, ...args);
-      timers.set(timer, Date.now() + wait);
-      return timer;
-    },
-    clearTimeout: (timer) => {
-      if (timer) {
-        timers.delete(timer);
-        globalThis.clearTimeout(timer);
-      }
-    },
-    requestAnimationFrame: (callback) => window.setTimeout(callback, page.frameMs),
-    innerWidth: 320,
-    innerHeight: 180,
-  });
-  window.top = framed ? {} : window;
-  page = {
-    document, window, timers, registry: new Map(), errors: [], observers: [], requests: [], storage: [], events: [], respond,
-    media: {"(prefers-reduced-motion: reduce)": reduced, "(prefers-color-scheme: dark)": false}, motion: new EventTarget(),
-    surfaces: {html: {backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none"}, body: {backgroundColor: covered ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", backgroundImage: "none"}},
-    look, frameMs: 16, made: [],
-    colorScheme: "normal",
-  };
-  document.visibilityState = hidden ? "hidden" : "visible";
+function dress(document, {cookie, config, sky}) {
   if (cookie) {
     document.cookie = cookie;
     document.cookieWrites.length = 0;
@@ -402,52 +357,51 @@ export function install(options) {
   for (const name of ["weather:change", "weather:open", "weather:close"]) {
     document.addEventListener(name, (event) => page.events.push([name, event.detail]));
   }
-  const waiting = new Map();
-  const customElements = {
-    define: (name, Defined) => {
-      page.registry.set(name, Defined);
-      waiting.get(name)?.resolve(Defined);
-    },
-    get: (name) => page.registry.get(name),
-    whenDefined: (name) => {
-      if (!waiting.has(name)) {
-        waiting.set(name, Promise.withResolvers());
-      }
-      return waiting.get(name).promise;
-    },
-  };
-  const fetch = async (url, init) => {
-    page.requests.push({url, at: Date.now(), init});
-    const reply = page.respond(url);
-    if (reply instanceof Error) {
-      throw reply;
-    }
-    return {
-      ok: reply.status >= 200 && reply.status < 300,
-      status: reply.status,
-      headers: {get: (name) => (name.toLowerCase() === "x-weather-provider" ? reply.provider : null)},
-      json: async () => (typeof reply.body === "string" ? JSON.parse(reply.body) : structuredClone(reply.body)),
-    };
-  };
-  const getComputedStyle = (node) => {
-    const surface = node === document.body ? page.surfaces.body : node === document.documentElement ? page.surfaces.html : {};
-    return {...surface, colorScheme: page.colorScheme, getPropertyValue: (name) => (node === document.documentElement ? page.look[name] ?? "" : "")};
-  };
-  const heard = page.motion;
-  const matchMedia = (query) => ({get matches() { return Boolean(page.media[query]); }, addEventListener: heard.addEventListener.bind(heard), removeEventListener: heard.removeEventListener.bind(heard)});
+}
+
+function takeOver(cosmos) {
+  const {document, window, observers} = page;
   Object.assign(globalThis, {
-    HTMLElement: FakeNode, customElements, document, window, CSSStyleSheet: FakeSheet, MutationObserver: class extends FakeObserver {
+    HTMLElement: FakeNode, CSSStyleSheet: FakeSheet, document, window, cosmos, customElements: registry(page), fetch: network(page), ...styles(page),
+    MutationObserver: class extends FakeObserver {
       constructor(callback) {
-        super(callback, page.observers);
+        super(callback, observers);
       }
-    }, fetch, getComputedStyle, matchMedia,
+    },
     location: {protocol: "https:", hash: "", hostname: "app.example.org"},
-    cosmos,
   });
   for (const name of ["localStorage", "sessionStorage"]) {
     Object.defineProperty(globalThis, name, {value: storage(name), configurable: true, writable: true});
   }
   Object.defineProperty(globalThis, "indexedDB", {value: {open: (...args) => page.storage.push(["indexedDB", "open", ...args])}, configurable: true, writable: true});
+}
+
+/**
+ * Args:
+ *   options: the page facts that differ from PLAIN_PAGE (framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond, prepare).
+ * Returns:
+ *   the fake page the library runs in.
+ */
+export function install(options) {
+  const unknown = Object.keys(options).filter((name) => !Object.hasOwn(PLAIN_PAGE, name));
+  if (unknown.length > 0) {
+    throw new TypeError(`install: unknown page option ${unknown.join(", ")}; known are ${Object.keys(PLAIN_PAGE).join(", ")}`);
+  }
+  const {framed, reduced, hidden, cookie, config, cosmos, sky, covered, look, respond, prepare} = {...PLAIN_PAGE, ...options};
+  const document = new FakeDocument();
+  const timers = new Map();
+  const window = Object.assign(new EventTarget(), clock(timers, () => page.frameMs), {innerWidth: 320, innerHeight: 180});
+  window.top = framed ? {} : window;
+  page = {
+    document, window, timers, registry: new Map(), errors: [], observers: [], requests: [], storage: [], events: [], respond,
+    media: {"(prefers-reduced-motion: reduce)": reduced, "(prefers-color-scheme: dark)": false}, motion: new EventTarget(),
+    surfaces: {html: {backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none"}, body: {backgroundColor: covered ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", backgroundImage: "none"}},
+    look, frameMs: 16, made: [],
+    colorScheme: "normal",
+  };
+  document.visibilityState = hidden ? "hidden" : "visible";
+  dress(document, {cookie, config, sky});
+  takeOver(cosmos);
   page.mutate = () => page.observers.forEach((observer) => observer.watches.length && observer.callback([], observer));
   page.layer = () => document.querySelector("weather-layer");
   page.canvas = () => page.layer()?.shadowRoot.find("canvas")[0] ?? null;

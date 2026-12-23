@@ -39,7 +39,6 @@ export class Sight {
   kx = 1;
   ky = 1;
   unit = 1;
-  low = 0;
   #turn = [1, 0];
   #tilt = [1, 0];
   #middle = 0;
@@ -53,7 +52,6 @@ export class Sight {
     this.ky = square ? height / view.fov : (2 * REACH * middle * height) / view.fov;
     this.kx = square ? this.ky : width / view.fov;
     this.unit = Math.sqrt(this.kx * this.ky);
-    this.low = view.horizon * height;
     this.#middle = middle * height;
     this.#behind = width / this.kx > AHEAD;
     this.#turn[0] = Math.cos(view.azimuth * RAD);

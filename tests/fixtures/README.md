@@ -55,4 +55,5 @@ that release.
 call the library made before it knew the slots of cosmos (the state of `main`
 on 2026-12-23): two window sizes and two instants each, in the order of
 `tests/support/cases.mjs`. `tests/render/whole.test.mjs` compares today's
-calls with them, so a page without the slots keeps its picture.
+calls with them, so a page without the slots keeps its picture. A mark for each
+ink stands in place of its colour, so another colour changes no digest.

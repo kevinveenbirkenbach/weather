@@ -40,11 +40,8 @@ export class Drawing {
 
   show(levels, facts) {
     const now = Date.now();
-    if (facts.steady && !(this.#motion && sameLevels(this.#motion.to, levels))) {
-      this.#instant = now / 1000;
-    }
+    this.#motion = facts.steady ? this.#rest(levels, now) : aim(this.#motion, levels, now);
     Object.assign(this.#facts, facts);
-    this.#motion = facts.steady ? still(levels, now) : aim(this.#motion, levels, now);
     window.clearTimeout(this.#check);
     if (facts.steady || facts.unseen) {
       this.stop();
@@ -100,6 +97,16 @@ export class Drawing {
   end() {
     this.clear();
     this.#motion = null;
+  }
+
+  #rest(levels, now) {
+    const last = this.#motion;
+    if (last === null || !sameLevels(last.to, levels)) {
+      this.#instant = now / 1000;
+    } else if (!this.#facts.steady) {
+      this.#instant = this.#moment.t;
+    }
+    return still(levels, now, last ?? undefined);
   }
 
   #idle() {

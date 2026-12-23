@@ -50,7 +50,8 @@ export class FakeContext {
     this.#matrix = matrix;
   }
 
-  createRadialGradient(x, y, inner, x2, y2, radius) {
+  createRadialGradient(...circles) {
+    const [x, y, inner, x2, y2, radius] = circles;
     this.#count("gradient");
     return new FakeGradient((px, py) => (Math.hypot(px - x, py - y) - inner) / (radius - inner));
   }

@@ -9,3 +9,4 @@ export const STATES = {
 };
 export const SIZES = [{width: 1280, height: 800}, {width: 390, height: 844}];
 export const MOMENTS = [{shift: 0, t: 1796817600}, {shift: 137.25, t: 1796817634.7}];
+export const markOf = (ink) => [...ink].slice(0, 3).map((letter) => letter.charCodeAt(0));

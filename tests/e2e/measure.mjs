@@ -5,7 +5,8 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("@playwright/test");
 const { resolveTimeout } = require("./build/tests/timeouts.js");
-const { CELL_REQUEST, PROVIDER_HEADER, STATES } = require("./build/tests/_shared.js");
+const { STATES, routeStates } = require("./build/tests/_shared.js");
+const { SIZES } = require("./build/tests/_hills.js");
 
 const RUNS = Number(process.env.RUNS ?? 5);
 const SECONDS = Number(process.env.SECONDS_PER_RUN ?? 5);
@@ -41,7 +42,7 @@ async function taskSeconds(session) {
 }
 
 async function prepare(page, name, mode) {
-  await page.route(CELL_REQUEST, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { [PROVIDER_HEADER]: "open-meteo" }, body: JSON.stringify(STATES[name]) }));
+  await routeStates(page, name);
   await page.goto(`${process.env.APP_BASE_URL}${path}`);
   await page.evaluate(() => {
     document.querySelector("cosmos-sky").setAttribute("time", "2026-06-21T11:10:00Z");
@@ -77,7 +78,7 @@ async function during(page, read) {
 
 async function measure(server, name, mode, turning) {
   const browser = await chromium.connect(server.wsEndpoint());
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ viewport: SIZES.phone });
   await prepare(page, name, mode);
   const session = await page.context().newCDPSession(page);
   await session.send("Performance.enable");

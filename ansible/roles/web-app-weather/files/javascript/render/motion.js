@@ -18,8 +18,10 @@ export function interval(levels) {
   return visible(levels) ? DRIFTING_MS : 0;
 }
 
-export function still(levels, now) {
-  return {from: levels, to: levels, begin: now - TWEEN_MS, at: now, shift: 0, east: 0, north: 0};
+const START = Object.freeze({east: 0, north: 0});
+
+export function still(levels, now, {east, north} = START) {
+  return {from: levels, to: levels, begin: now - TWEEN_MS, at: now, shift: 0, east, north};
 }
 
 const between = ({from, to}, name, share) => from[name] + (to[name] - from[name]) * share;

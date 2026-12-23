@@ -222,6 +222,23 @@ test("a still picture keeps its clouds in place through a long turn", async (t) 
   assert.deepEqual(spots(canvas), clouds);
 });
 
+test("a picture that is made still in full rain stays as it is through a turn, with its clouds and its drops", async (t) => {
+  const sky = skyNode();
+  const page = await start(t, sky);
+  await pass(t, 30000);
+  const canvas = canvasIn(sky, "near");
+  const seen = () => JSON.stringify([spots(canvasIn(sky, "air")), canvas.drawn]);
+  turnTo(page, sky, {azimuth: 181});
+  turnTo(page, sky, REST);
+  const before = seen();
+  reduceMotion(page, true);
+  await pass(t, 2 * MINUTE);
+  turnTo(page, sky, {azimuth: 200});
+  await pass(t, 5000);
+  turnTo(page, sky, REST);
+  assert.equal(seen(), before);
+});
+
 test("a window without any size draws nothing and does no harm, and the rain is back with the size", async (t) => {
   const sky = skyNode();
   const page = await start(t, sky);

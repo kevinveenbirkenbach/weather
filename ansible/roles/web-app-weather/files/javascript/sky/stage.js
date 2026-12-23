@@ -87,7 +87,7 @@ export class Stage {
       this.#panes = {far: new Pane(), near: new Pane()};
       this.#place();
     }
-    if (size.width < 1 || size.height < 1) {
+    if (size.width < 1 || size.height < 1 || !this.#panes.far.brush) {
       return false;
     }
     if (!this.docked) {
@@ -120,9 +120,6 @@ export class Stage {
     const {far: pane, near: spare} = this.#panes;
     spare.fit(0, 0);
     pane.fit(size.width, size.height);
-    if (!pane.brush) {
-      return false;
-    }
     pane.brush.clear(size.width, size.height);
     scene(pane.brush, levels, this.#tint.inks, size, moment);
     pane.brush.done();
