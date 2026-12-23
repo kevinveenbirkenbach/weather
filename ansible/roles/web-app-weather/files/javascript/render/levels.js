@@ -1,11 +1,12 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
 import {clamp, round} from "../math.js";
 
-export const EMPTY = Object.freeze({cloud: 0, rain: 0, snow: 0, fog: 0, glow: 0, drift: 0});
+export const EMPTY = Object.freeze({cloud: 0, rain: 0, snow: 0, fog: 0, glow: 0, drift: 0, east: 0, north: 0});
 export const FIELDS = Object.keys(EMPTY);
 export const FULL_RAIN_MM = 8;
 export const FULL_SNOW_CM = 2;
 export const LEAST = 0.15;
+const SAME = 5e-5;
 
 const NO_FLOOR = Object.freeze({cloud: 0, rain: 0, snow: 0, fog: 0, glow: 0});
 const FLOORS = {
@@ -29,6 +30,11 @@ export function drift(wind, latitude) {
   return round(wind.speed * Math.cos(((toward - viewRight(latitude)) * Math.PI) / 180), 3);
 }
 
+export function carried(wind) {
+  const toward = ((wind.direction + 180) * Math.PI) / 180;
+  return {east: round(wind.speed * Math.sin(toward), 3), north: round(wind.speed * Math.cos(toward), 3)};
+}
+
 export function levelsOf(state, latitude) {
   if (!Object.hasOwn(FLOORS, state.condition)) {
     throw new TypeError(`levelsOf: condition "${state.condition}" is none of ${Object.keys(FLOORS).join(", ")}; settle the state first`);
@@ -41,13 +47,10 @@ export function levelsOf(state, latitude) {
     fog: Math.max(state.fog, floor.fog),
     glow: Math.max(state.thunder ? 1 : 0, floor.glow),
     drift: drift(state.wind, latitude),
+    ...carried(state.wind),
   };
 }
 
 export function sameLevels(first, second) {
-  return FIELDS.every((name) => Math.abs(first[name] - second[name]) < 1e-9);
-}
-
-export function levelsKey(levels) {
-  return FIELDS.map((name) => levels[name].toFixed(4)).join("|");
+  return FIELDS.every((name) => Math.abs(first[name] - second[name]) < SAME);
 }

@@ -21,5 +21,7 @@ function raw(look) {
 }
 
 export function palette(look) {
-  return Object.fromEntries(Object.entries(raw(look)).map(([name, color]) => [name, legibleColor(color, look)]));
+  const colors = raw(look);
+  const all = {...colors, shade: mix(colors.cloud, look.top, 0.45)};
+  return Object.fromEntries(Object.entries(all).map(([name, color]) => [name, legibleColor(color, look)]));
 }

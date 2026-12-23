@@ -1,3 +1,6 @@
+import {FakeContext} from "./canvas.mjs";
+import {FakeObserver, tell} from "./observer.mjs";
+
 let page = null;
 
 const SELECTOR = /^([a-z][a-z0-9-]*)?(?:\[([a-z-]+)\])?$/;
@@ -43,17 +46,6 @@ function disconnect(node) {
   each(node, (child) => lifecycle(child, "disconnectedCallback"), true);
 }
 
-function context2d(canvas) {
-  const calls = (name) => () => {
-    canvas.calls[name] = Object.hasOwn(canvas.calls, name) ? canvas.calls[name] + 1 : 1;
-  };
-  return {
-    clearRect: () => canvas.frames.push(Date.now()),
-    fillRect: calls("fillRect"), beginPath: calls("beginPath"), ellipse: calls("ellipse"), fill: calls("fill"),
-    moveTo: calls("moveTo"), lineTo: calls("lineTo"), stroke: calls("stroke"),
-  };
-}
-
 function registeredName(Constructor) {
   const entry = [...(page?.registry ?? [])].find(([, Defined]) => Defined === Constructor);
   return entry ? entry[0] : "";
@@ -78,6 +70,8 @@ export class FakeNode extends EventTarget {
     this.text = "";
     this.frames = [];
     this.calls = {};
+    this.drawn = [];
+    this.context = null;
     this.width = 300;
     this.height = 150;
     const self = this;
@@ -180,6 +174,7 @@ export class FakeNode extends EventTarget {
     if (child.isConnected) {
       connect(child);
     }
+    tell(page?.observers ?? [], {target: this, addedNodes: [child], removedNodes: []});
   }
 
   append(...nodes) {
@@ -217,6 +212,7 @@ export class FakeNode extends EventTarget {
     if (connected) {
       disconnect(this);
     }
+    tell(page?.observers ?? [], {target: parent, addedNodes: [], removedNodes: [this]});
   }
 
   replaceChildren(...nodes) {
@@ -269,7 +265,8 @@ export class FakeNode extends EventTarget {
   }
 
   getContext() {
-    return context2d(this);
+    this.context ??= new FakeContext(this);
+    return this.context;
   }
 }
 
@@ -402,24 +399,19 @@ export function install(options) {
   for (const name of ["weather:change", "weather:open", "weather:close"]) {
     document.addEventListener(name, (event) => page.events.push([name, event.detail]));
   }
-  class FakeObserver {
-    constructor(callback) {
-      this.callback = callback;
-      this.targets = [];
-      page.observers.push(this);
-    }
-
-    observe(target) {
-      this.targets.push(target);
-    }
-
-    disconnect() {
-      this.targets = [];
-    }
-  }
+  const waiting = new Map();
   const customElements = {
-    define: (name, Defined) => page.registry.set(name, Defined),
+    define: (name, Defined) => {
+      page.registry.set(name, Defined);
+      waiting.get(name)?.resolve(Defined);
+    },
     get: (name) => page.registry.get(name),
+    whenDefined: (name) => {
+      if (!waiting.has(name)) {
+        waiting.set(name, Promise.withResolvers());
+      }
+      return waiting.get(name).promise;
+    },
   };
   const fetch = async (url, init) => {
     page.requests.push({url, at: Date.now(), init});
@@ -440,7 +432,11 @@ export function install(options) {
   };
   const matchMedia = (query) => ({matches: Boolean(page.media[query]), addEventListener() {}, removeEventListener() {}});
   Object.assign(globalThis, {
-    HTMLElement: FakeNode, customElements, document, window, CSSStyleSheet: FakeSheet, MutationObserver: FakeObserver, fetch, getComputedStyle, matchMedia,
+    HTMLElement: FakeNode, customElements, document, window, CSSStyleSheet: FakeSheet, MutationObserver: class extends FakeObserver {
+      constructor(callback) {
+        super(callback, page.observers);
+      }
+    }, fetch, getComputedStyle, matchMedia,
     location: {protocol: "https:", hash: "", hostname: "app.example.org"},
     cosmos,
   });
@@ -448,7 +444,7 @@ export function install(options) {
     Object.defineProperty(globalThis, name, {value: storage(name), configurable: true, writable: true});
   }
   Object.defineProperty(globalThis, "indexedDB", {value: {open: (...args) => page.storage.push(["indexedDB", "open", ...args])}, configurable: true, writable: true});
-  page.mutate = () => page.observers.forEach((observer) => observer.targets.length && observer.callback([], observer));
+  page.mutate = () => page.observers.forEach((observer) => observer.watches.length && observer.callback([], observer));
   page.layer = () => document.querySelector("weather-layer");
   page.canvas = () => page.layer()?.shadowRoot.find("canvas")[0] ?? null;
   page.key = (props, target) => {

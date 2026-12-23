@@ -1,0 +1,86 @@
+// nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
+export const RAD = Math.PI / 180;
+export const REST = Object.freeze({altitude: 0, fov: 180, horizon: 0.86});
+export const REACH = 0.94;
+const PARTS = ["azimuth", "altitude", "fov", "horizon"];
+const LEVEL = 0.005;
+const LEAN = 0.02;
+
+export function restView(latitude) {
+  return {...REST, azimuth: latitude >= 0 ? 180 : 0};
+}
+
+export function readView(sky) {
+  const view = sky?.view;
+  return view && PARTS.every((name) => Number.isFinite(view[name])) && view.fov > 0 ? view : null;
+}
+
+export function sameView(first, second) {
+  return PARTS.every((name) => first[name] === second[name]);
+}
+
+export function keepView(view, out) {
+  for (const name of PARTS) {
+    out[name] = view[name];
+  }
+}
+
+export class Sight {
+  x = 0;
+  y = 0;
+  side = 0;
+  cos = 1;
+  sin = 0;
+  width = 0;
+  height = 0;
+  kx = 1;
+  ky = 1;
+  unit = 1;
+  low = 0;
+  #turn = [1, 0];
+  #tilt = [1, 0];
+  #middle = 0;
+
+  aim(view, width, height) {
+    const square = Math.abs(view.horizon - 0.5 - view.altitude / view.fov) < LEVEL;
+    const middle = square ? 0.5 : view.horizon / (1 + (2 * REACH * view.altitude) / view.fov);
+    this.width = width;
+    this.height = height;
+    this.ky = square ? height / view.fov : (2 * REACH * middle * height) / view.fov;
+    this.kx = square ? this.ky : width / view.fov;
+    this.unit = Math.sqrt(this.kx * this.ky);
+    this.low = view.horizon * height;
+    this.#middle = middle * height;
+    this.#turn[0] = Math.cos(view.azimuth * RAD);
+    this.#turn[1] = Math.sin(view.azimuth * RAD);
+    this.#tilt[0] = Math.cos(view.altitude * RAD);
+    this.#tilt[1] = Math.sin(view.altitude * RAD);
+  }
+
+  place(east, north, up) {
+    const across = this.#turn[0] * east - this.#turn[1] * north;
+    const along = this.#turn[1] * east + this.#turn[0] * north;
+    const depth = this.#tilt[0] * along + this.#tilt[1] * up;
+    const rise = this.#tilt[0] * up - this.#tilt[1] * along;
+    this.side = Math.atan2(across, depth) / RAD;
+    this.x = this.width / 2 + this.kx * this.side;
+    this.y = this.#middle - (this.ky * Math.atan2(rise, Math.hypot(across, depth))) / RAD;
+  }
+
+  lean(east, north, up) {
+    this.place(east, north, up + LEAN * Math.hypot(east, north, up));
+    const [x, y] = [this.x, this.y];
+    this.place(east, north, up);
+    const length = Math.hypot(x - this.x, y - this.y);
+    this.cos = length > 0 ? (this.y - y) / length : 1;
+    this.sin = length > 0 ? (x - this.x) / length : 0;
+  }
+
+  covers(x, y) {
+    return x >= 0 && x <= this.width && y >= 0 && y <= this.height;
+  }
+
+  holds(margin) {
+    return this.x >= -margin && this.x <= this.width + margin && this.y >= -margin && this.y <= this.height + margin;
+  }
+}
