@@ -20,6 +20,7 @@ export class Stage {
   #sky = null;
   #latitude = 0;
   #explore = false;
+  #followed = false;
   #sight = new Sight();
   #painter = new AirPainter();
   #drawn = {azimuth: NaN, altitude: NaN, fov: NaN, horizon: NaN};
@@ -39,6 +40,10 @@ export class Stage {
 
   get follows() {
     return readView(this.#sky) !== null;
+  }
+
+  get strayed() {
+    return this.follows !== this.#followed;
   }
 
   get view() {
@@ -80,6 +85,9 @@ export class Stage {
       this.#panes = {far: new Pane(), near: new Pane()};
       this.#place();
     }
+    if (size.width < 1 || size.height < 1) {
+      return false;
+    }
     if (!this.docked) {
       return this.#drawToday(size, levels, moment);
     }
@@ -97,6 +105,7 @@ export class Stage {
   }
 
   #place() {
+    this.#followed = this.follows;
     for (const [name, slot] of Object.entries(SLOTS)) {
       const pane = this.#panes?.[name];
       pane?.hang(this.#sky ?? this.#root, this.#sky && slot);

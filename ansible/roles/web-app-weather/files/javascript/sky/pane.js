@@ -2,7 +2,7 @@
 import {AirBrush} from "../render/air/brush.js";
 import {element, sheet} from "../ui/dom.js";
 
-export const THIN = 0.33;
+export const THIN = 0.3;
 
 const PANE_CSS = `
 :host { position: absolute; inset: 0; display: block; pointer-events: none; transition: opacity 600ms ease; }

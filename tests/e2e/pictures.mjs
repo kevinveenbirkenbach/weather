@@ -10,7 +10,10 @@ const { CELL_REQUEST, MOMENTS, PROVIDER_HEADER, STATES } = require("./build/test
 
 const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
 const NOW = new Date("2026-12-23T12:00:00Z");
-const [, , folder = "build/pictures", path = "/", only = ""] = process.argv;
+const [, , folder, path, only = ""] = process.argv;
+if (!folder || !path) {
+  throw new Error("node pictures.mjs <folder> <page> [conditions], for example build/pictures /hills rain,snow");
+}
 
 async function picture(browser, name, moment, size) {
   const page = await browser.newPage({ viewport: SIZES[size] });

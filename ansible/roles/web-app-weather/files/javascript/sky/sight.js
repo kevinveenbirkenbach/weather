@@ -5,9 +5,12 @@ export const REACH = 0.94;
 const PARTS = ["azimuth", "altitude", "fov", "horizon"];
 const LEVEL = 0.005;
 const LEAN = 0.02;
+const AHEAD = 181;
+const SOUTHWARD = Object.freeze({...REST, azimuth: 180});
+const NORTHWARD = Object.freeze({...REST, azimuth: 0});
 
 export function restView(latitude) {
-  return {...REST, azimuth: latitude >= 0 ? 180 : 0};
+  return latitude >= 0 ? SOUTHWARD : NORTHWARD;
 }
 
 export function readView(sky) {
@@ -52,7 +55,7 @@ export class Sight {
     this.unit = Math.sqrt(this.kx * this.ky);
     this.low = view.horizon * height;
     this.#middle = middle * height;
-    this.#behind = view.fov > 180;
+    this.#behind = width / this.kx > AHEAD;
     this.#turn[0] = Math.cos(view.azimuth * RAD);
     this.#turn[1] = Math.sin(view.azimuth * RAD);
     this.#tilt[0] = Math.cos(view.altitude * RAD);
@@ -75,7 +78,8 @@ export class Sight {
 
   lean(east, north, up) {
     this.place(east, north, up + LEAN * Math.hypot(east, north, up));
-    const [x, y] = [this.x, this.y];
+    const x = this.x;
+    const y = this.y;
     this.place(east, north, up);
     const length = Math.hypot(x - this.x, y - this.y);
     this.cos = length > 0 ? (this.y - y) / length : 1;

@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const address = new URL(process.env.APP_BASE_URL);
 const role = process.env.WEATHER_ROLE_DIR || fileURLToPath(new URL("../../ansible/roles/web-app-weather/", import.meta.url));
 const answers = fileURLToPath(new URL("../../ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/", import.meta.url));
 const support = fileURLToPath(new URL("../support/", import.meta.url));
@@ -65,4 +66,4 @@ createServer((request, response) => {
   }
   response.writeHead(200, { "content-type": found.type, "cache-control": "no-store", ...found.headers });
   response.end(found.body);
-}).listen(new URL(process.env.APP_BASE_URL).port);
+}).listen(address.port, address.hostname);

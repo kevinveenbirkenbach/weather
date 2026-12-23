@@ -1,13 +1,14 @@
 # Weather
 
-The real weather over your visitors as one calm layer in front of the [cosmos](https://github.com/kevinveenbirkenbach/cosmos) sky: clouds, rain, snow, fog, a thunderstorm glow and the wind, in one dependency-free ES module with a readable state.
+The real weather over your visitors, drawn calmly into the [cosmos](https://github.com/kevinveenbirkenbach/cosmos) sky: clouds, rain, snow, fog, a thunderstorm glow and the wind, in one dependency-free ES module with a readable state.
 
 ## Features
 
 - **Real weather**: the current conditions of the visitor's 0.1 degree grid cell (about 11 km), from Open-Meteo, DWD through Bright Sky or OpenWeatherMap, mapped to one state.
 - **Private**: the browser asks only the deployment's own weather domain and sends only the grid cell; providers never see the visitor, keys never reach a browser.
 - **Readable state**: `window.weather.state`, `weather:*` events, `--weather-*` custom properties and `data-weather-*` marks on `<html>`, so a page can draw nothing and still use the wind.
-- **Calm**: modes `full`, `still`, `values` and `off`; reduced motion turns `full` into `still`; nothing flashes, a thunderstorm is a slow glow; at most 10 frames a second for rain and snow, one for clouds and fog, none for a clear sky.
+- **In the sky**: with a cosmos that offers its slots, clouds lie behind the hills and near rain falls in front of them; the weather looks where the sky looks, and the wind blows in its true direction. With an older cosmos, or without one, it is one layer in front of the page's sky.
+- **Calm**: modes `full`, `still`, `values` and `off`; reduced motion turns `full` into `still`; nothing flashes, a thunderstorm is a slow glow; at most 10 frames a second for rain and snow, one for clouds and fog, none for a clear sky; over a sky with slots a slow device gets fewer drops.
 - **Legible**: clouds, fog and glow are clamped so `--cosmos-text` keeps 4.5:1 against every pixel the layer draws.
 - **Polite**: a page with its own background keeps it, frames get the values only, the visitor's mode is remembered in one cookie.
 
@@ -26,10 +27,10 @@ The real weather over your visitors as one calm layer in front of the [cosmos](h
 
 ## Development
 
-- [javascript/](./ansible/roles/web-app-weather/files/javascript/) holds the library: the entry *weather.mjs*, served as *weather.js*, and the sibling modules it imports; *providers/* holds one adapter per provider, *ui/* the element's panel, keys, cookie, styles and DOM helpers, *render/* the Canvas2D drawing as pure functions from the state to draw commands, with one painter per weather layer in *render/painters/*.
+- [javascript/](./ansible/roles/web-app-weather/files/javascript/) holds the library: the entry *weather.mjs*, served as *weather.js*, and the sibling modules it imports; *providers/* holds one adapter per provider, *ui/* the element's panel, keys, cookie, styles and DOM helpers, *render/* the Canvas2D drawing: *render/painters/* paint the one picture of a page without slots, *render/air/* the far and the near picture in the sky; *sky/* finds the slots and the view of cosmos and holds the canvases.
 - [role](./ansible/roles/web-app-weather/README.md) holds the cache in front of the providers, the standalone page and the CDN publish.
-- CI runs the role's [Playwright specs](./ansible/roles/web-app-weather/tests/e2e/playwright/) in Chromium against the page that [tests/e2e/](./tests/e2e/) serves with the role's *?v=* stamps, recorded provider answers and stand-ins for the Infinito.Nexus helpers; no provider is asked. The tests of the cell cache skip there, each with its reason, and run in a core deploy. The run's screenshots are the *playwright* artifact.
-- To run them here: `git clone --branch v0.10.0 https://github.com/kevinveenbirkenbach/cosmos tests/e2e/build/cosmos`, then in *tests/e2e* `npm ci`, `npx playwright install chromium`, `node stage.mjs` and `npx playwright test --config playwright.config.cjs`. *COSMOS_DIR* names another cosmos folder, *CHROMIUM_PATH* another browser.
+- CI runs the role's [Playwright specs](./ansible/roles/web-app-weather/tests/e2e/playwright/) in Chromium against the page that [tests/e2e/](./tests/e2e/) serves with the role's *?v=* stamps, recorded provider answers and stand-ins for the Infinito.Nexus helpers; no provider is asked. The tests of the cell cache skip there, each with its reason, and run in a core deploy. The [sky specs](./tests/e2e/specs/) run the library over the released cosmos and over [a stand-in with hills](./tests/support/cosmos-sky.mjs) that offers the slots and the view. The run's screenshots are the *playwright* artifact.
+- To run them here: `git clone --branch v0.10.0 https://github.com/kevinveenbirkenbach/cosmos tests/e2e/build/cosmos`, then in *tests/e2e* `npm ci`, `npx playwright install chromium`, `node stage.mjs` and `npx playwright test --config playwright.config.cjs`. *COSMOS_DIR* names another cosmos folder, *CHROMIUM_PATH* another browser. With `node serve.mjs` running, `node measure.mjs <out.json> </ or /hills>` prints the drawing time of each condition on a phone-sized page with a processor slowed down 4 times, and `node pictures.mjs <folder> </ or /hills>` saves the pictures of all conditions; *WEATHER_ROLE_DIR* serves another copy of the role to compare with.
 - `node tools/cells.mjs [local copy]` regenerates the role's list of German cells from the pinned Natural Earth file named in [NOTICE.md](./NOTICE.md); `node tools/cells.mjs --fetch <path>` downloads that file and checks its SHA-256.
 - `node --test "tests/**/*.test.mjs"` runs the [unit tests](./tests/); [tests/fixtures/](./tests/fixtures/) says where their provider answers come from. With `WEATHER_NATURAL_EARTH=<path>` naming the pinned file they also regenerate the German cells and compare them with the committed list; with `CI` set, that comparison fails instead of skipping when the variable is missing. [ci.yml](./.github/workflows/ci.yml) fetches the file first and names it.
 - [docs/requirements/](./docs/requirements/) holds the requirements.

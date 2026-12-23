@@ -48,3 +48,11 @@ public coordinates of the cosmos requirement draft named in
 `null` without a place); `release` is today's release, which publishes the
 label only. Once cosmos ships the coordinates, `release` takes the shape of
 that release.
+
+## Whole picture
+
+`whole-picture.json` holds, for each condition, the SHA-256 of every canvas
+call the library made before it knew the slots of cosmos (the state of `main`
+on 2026-12-23): two window sizes and two instants each, in the order of
+`tests/support/cases.mjs`. `tests/render/whole.test.mjs` compares today's
+calls with them, so a page without the slots keeps its picture.

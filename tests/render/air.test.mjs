@@ -24,8 +24,9 @@ test("each condition draws a picture that differs from clear at noon and at nigh
     const drawn = (name) => ["far", "near"].map((side) => picture(airRaster(airPicture(side, {levels: levels(name), size: SMALL}), SMALL), look, colors));
     const clear = drawn("clear");
     for (const name of Object.keys(STATES).filter((name) => name !== "clear")) {
-      const changed = drawn(name)[0].filter((color, index) => color.some((value, channel) => value !== clear[0][index][channel])).length;
-      assert.ok(changed >= clear[0].length * 0.02, `${name} at ${look.stage}: ${changed} of ${clear[0].length} pixels differ`);
+      const changed = drawn(name).map((pixels, side) => pixels.filter((color, index) => color.some((value, channel) => value !== clear[side][index][channel])).length);
+      assert.ok(changed[0] >= clear[0].length * 0.02, `${name} at ${look.stage}: ${changed[0]} of ${clear[0].length} far pixels differ`);
+      assert.equal(changed[1] > 0, name !== "cloudy", `${name} at ${look.stage}: ${changed[1]} near pixels differ`);
     }
   }
 });
@@ -80,6 +81,14 @@ test("rain slants with the wind as seen from there, far and near", () => {
     const [south, north, west] = [lean(180), lean(0), lean(270)];
     assert.ok(south < 0 && north > 0, `${name}: ${south.toFixed(3)} facing south, ${north.toFixed(3)} facing north`);
     assert.ok(Math.abs(west) < Math.abs(south) / 2, `${name}: ${west.toFixed(3)} facing the wind`);
+  }
+});
+
+test("rain fills the sides of a view wider than half the horizon", () => {
+  const drops = streaks("far", viewAt({fov: 180, horizon: 0.5}));
+  const side = (from, to) => drops.filter((drop) => drop.from[0] >= from * SIZE.width && drop.from[0] < to * SIZE.width).length;
+  for (const [from, to] of [[0, 0.15], [0.85, 1]]) {
+    assert.ok(side(from, to) > side(0.425, 0.575) * 0.3, `${side(from, to)} drops at the side, ${side(0.425, 0.575)} in the middle`);
   }
 });
 

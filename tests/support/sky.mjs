@@ -17,5 +17,10 @@ export function turnTo(page, sky, change) {
   page.document.dispatchEvent(Object.assign(new Event("cosmos:view"), {detail: sky.view}));
 }
 
+export function reduceMotion(page, on) {
+  page.media["(prefers-reduced-motion: reduce)"] = on;
+  page.motion.dispatchEvent(new Event("change"));
+}
+
 export const paneIn = (parent, slot) => parent.children.find((node) => node.getAttribute("slot") === slot) ?? null;
 export const canvasIn = (parent, slot) => paneIn(parent, slot)?.shadowRoot.find("canvas")[0] ?? null;

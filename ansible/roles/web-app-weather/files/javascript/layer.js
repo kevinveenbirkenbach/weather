@@ -32,6 +32,7 @@ export class WeatherLayer extends Base {
   #asked = {key: null, at: -Infinity};
   #request = null;
   #askTimer = null;
+  #calmer = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 
   constructor() {
     super();
@@ -81,6 +82,7 @@ export class WeatherLayer extends Base {
     document.addEventListener("cosmos:change", this.#onChange);
     document.addEventListener("cosmos:view", this.#onView);
     window.addEventListener("resize", this.#onResize);
+    this.#calmer?.addEventListener("change", this.#onChange);
     this.#skies.start();
     this.refresh();
   }
@@ -90,6 +92,7 @@ export class WeatherLayer extends Base {
     document.removeEventListener("cosmos:change", this.#onChange);
     document.removeEventListener("cosmos:view", this.#onView);
     window.removeEventListener("resize", this.#onResize);
+    this.#calmer?.removeEventListener("change", this.#onChange);
     this.#skies.stop();
     this.#quiet();
     rootSheet().replaceSync("");
@@ -151,7 +154,7 @@ export class WeatherLayer extends Base {
   }
 
   #still() {
-    return this.mode === "still" || Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    return this.mode === "still" || Boolean(this.#calmer?.matches);
   }
 
   #ask() {
@@ -246,7 +249,13 @@ export class WeatherLayer extends Base {
 
   #onChange = () => this.refresh();
 
-  #onView = () => this.#drawing.turn();
+  #onView = () => {
+    if (this.#stage.strayed && this.mode !== "off") {
+      this.#show();
+    } else {
+      this.#drawing.turn();
+    }
+  };
 
   #onResize = () => this.#drawing.resize();
 }

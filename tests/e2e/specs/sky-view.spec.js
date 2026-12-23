@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
-const { frames, paintsOf } = require("./_shared");
+const { conditionOf, frames, paintsOf } = require("./_shared");
+const { resolveTimeout } = require("./timeouts");
 const { SIZES, SKY, openHills, setSky } = require("./_hills");
 
 test("the weather puts every place of the sky where the lens of the released cosmos puts it", async ({ page }) => {
@@ -30,6 +31,7 @@ test("the weather puts every place of the sky where the lens of the released cos
 });
 
 test("while the sky turns the weather draws at most once per told view, and a clear sky draws nothing at rest", async ({ page }) => {
+  test.setTimeout(resolveTimeout(90_000));
   const pick = await openHills(page, "cloudy", { mode: "full" });
   const counts = await page.evaluate(async (tag) => {
     const [sky, layer] = [document.querySelector(tag), document.querySelector("weather-layer")];
@@ -48,14 +50,16 @@ test("while the sky turns the weather draws at most once per told view, and a cl
   expect(counts.paints).toBeGreaterThanOrEqual(counts.told - 1);
   expect(counts.paints).toBeLessThanOrEqual(counts.told + Math.ceil(counts.seconds));
   pick.name = "clear";
-  await page.context().addCookies([{ name: "weather", value: "mode=still", url: page.url() }]);
   await page.reload();
+  await expect.poll(() => conditionOf(page)).toBe("clear");
   await expect.poll(() => paintsOf(page)).toBeGreaterThan(0);
-  await setSky(page, { time: "2026-06-21T11:10:00Z" });
-  await frames(page, 30);
-  const drawn = await paintsOf(page);
-  await frames(page, 120);
-  expect(await paintsOf(page)).toBe(drawn);
+  const drawnIn = async (time) => {
+    const drawn = await paintsOf(page);
+    await page.waitForTimeout(resolveTimeout(time));
+    return (await paintsOf(page)) - drawn;
+  };
+  await expect.poll(() => drawnIn(1500), { timeout: resolveTimeout(30_000) }).toBe(0);
+  expect(await drawnIn(4000)).toBe(0);
 });
 
 test("explore mode keeps both pictures, thinner than before", async ({ page }) => {

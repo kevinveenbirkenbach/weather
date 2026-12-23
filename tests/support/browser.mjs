@@ -381,7 +381,7 @@ export function install(options) {
   window.top = framed ? {} : window;
   page = {
     document, window, timers, registry: new Map(), errors: [], observers: [], requests: [], storage: [], events: [], respond,
-    media: {"(prefers-reduced-motion: reduce)": reduced, "(prefers-color-scheme: dark)": false},
+    media: {"(prefers-reduced-motion: reduce)": reduced, "(prefers-color-scheme: dark)": false}, motion: new EventTarget(),
     surfaces: {html: {backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none"}, body: {backgroundColor: covered ? "rgb(255, 255, 255)" : "rgba(0, 0, 0, 0)", backgroundImage: "none"}},
     look, frameMs: 16, made: [],
     colorScheme: "normal",
@@ -433,7 +433,8 @@ export function install(options) {
     const surface = node === document.body ? page.surfaces.body : node === document.documentElement ? page.surfaces.html : {};
     return {...surface, colorScheme: page.colorScheme, getPropertyValue: (name) => (node === document.documentElement ? page.look[name] ?? "" : "")};
   };
-  const matchMedia = (query) => ({matches: Boolean(page.media[query]), addEventListener() {}, removeEventListener() {}});
+  const heard = page.motion;
+  const matchMedia = (query) => ({get matches() { return Boolean(page.media[query]); }, addEventListener: heard.addEventListener.bind(heard), removeEventListener: heard.removeEventListener.bind(heard)});
   Object.assign(globalThis, {
     HTMLElement: FakeNode, customElements, document, window, CSSStyleSheet: FakeSheet, MutationObserver: class extends FakeObserver {
       constructor(callback) {

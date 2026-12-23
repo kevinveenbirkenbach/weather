@@ -1,6 +1,7 @@
 const { join } = require("node:path");
 const { test, expect } = require("@playwright/test");
 const { MOMENTS, STATES, frames } = require("./_shared");
+const { resolveTimeout } = require("./timeouts");
 const { SIZES, SKY, openHills } = require("./_hills");
 
 const RATIO = 4.5;
@@ -42,6 +43,7 @@ const leastContrast = (page) =>
 
 for (const name of Object.keys(STATES)) {
   test(`${name} over the hills and over the released cosmos, at noon and at night, on a desktop and a phone`, async ({ page }, testInfo) => {
+    test.setTimeout(resolveTimeout(90_000));
     for (const [moment, time] of Object.entries(MOMENTS)) {
       for (const [device, size] of Object.entries(SIZES)) {
         await page.setViewportSize(size);

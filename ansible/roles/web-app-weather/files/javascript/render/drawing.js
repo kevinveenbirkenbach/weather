@@ -171,13 +171,18 @@ export class Drawing {
   };
 
   #paint(now, whole) {
-    const [motion, moment, size] = [this.#motion, this.#moment, this.#size];
+    const motion = this.#motion;
+    const moment = this.#moment;
+    const size = this.#size;
+    const frozen = this.#facts.steady && this.#stage.docked;
     if (now - this.#look.at >= LOOK_MS) {
       this.#readLook(now);
     }
-    advance(motion, now, motion);
+    if (!frozen) {
+      advance(motion, now, motion);
+    }
     levelsAt(motion, now, this.#levels);
-    moment.t = this.#facts.steady && this.#stage.docked ? this.#instant : now / 1000;
+    moment.t = frozen ? this.#instant : now / 1000;
     moment.shift = motion.shift;
     moment.east = motion.east;
     moment.north = motion.north;

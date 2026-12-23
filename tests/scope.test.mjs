@@ -12,7 +12,7 @@ const SKY = [
   /\b(Europe|America|Asia|Africa|Australia|Pacific)\/[A-Z][a-z]+/,
 ];
 
-const COMPASS = {pattern: /azimuth/i, allowed: ["sky/sight.js", "sky/stage.js", "render/air/fall.js"]};
+const COMPASS = {pattern: /azimuth/i, allowed: ["sky/sight.js", "sky/stage.js"]};
 
 const sources = () => ROOTS.flatMap((root) => readdirSync(root, {recursive: true}).filter((name) => /\.m?js$/.test(name)).map((name) => [name, readFileSync(new URL(name, root), "utf8")]));
 const sky = (text) => SKY.filter((pattern) => pattern.test(text));

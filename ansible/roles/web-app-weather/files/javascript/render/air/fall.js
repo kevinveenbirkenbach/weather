@@ -1,14 +1,13 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
 import {wrap} from "../../math.js";
-import {seeded} from "../random.js";
+import {mixed, seeded} from "../random.js";
 
 export const BANDS = 3;
 
-export function noise(index, cycle) {
-  let value = Math.imul(index + 1, 0x9e3779b1) ^ Math.imul(cycle | 0, 0x85ebca6b);
-  value = Math.imul(value ^ (value >>> 15), 0x2c1b3c6d);
-  value = Math.imul(value ^ (value >>> 12), 0x297a2d39);
-  return ((value ^ (value >>> 15)) >>> 0) / 4294967296;
+const DROPS = 4096;
+
+function thrown(index, cycle, side) {
+  return 2 * mixed(((cycle * 2 + side) * DROPS + index + 1) >>> 0) - 1;
 }
 
 export class Fall {
@@ -45,8 +44,8 @@ export class Fall {
     const cycle = Math.floor(age);
     const left = ((1 - age + cycle) * (high - low)) / this.speed;
     this.up = low + left * this.speed;
-    this.east = wrap((2 * noise(index, cycle) - 1) * far - levels.east * carry * left, -far, far);
-    this.north = wrap((2 * noise(index, cycle + 0x5bd1) - 1) * far - levels.north * carry * left, -far, far);
+    this.east = wrap(thrown(index, cycle, 0) * far - levels.east * carry * left, -far, far);
+    this.north = wrap(thrown(index, cycle, 1) * far - levels.north * carry * left, -far, far);
     this.range = Math.hypot(this.east, this.north);
   }
 }

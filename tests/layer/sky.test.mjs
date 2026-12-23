@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {MINUTE, open, pass} from "../support/browser.mjs";
 import {rainyNoon} from "../support/berlin.mjs";
 import {answer} from "../support/replies.mjs";
-import {canvasIn, paneIn, skyNode, turnTo} from "../support/sky.mjs";
+import {REST, canvasIn, paneIn, reduceMotion, skyNode, turnTo} from "../support/sky.mjs";
 import {work} from "../support/canvas.mjs";
 
 const ENTRY = new URL("../../ansible/roles/web-app-weather/files/javascript/weather.mjs", import.meta.url).href;
@@ -25,6 +25,7 @@ const explore = (page, on) => {
   page.document.dispatchEvent(new Event("cosmos:change"));
 };
 
+const spots = (canvas) => canvas.drawn.filter(({shape}) => shape === "drawImage").map(({matrix}) => [matrix[4], matrix[5]]);
 const inLayer = (page) => page.layer().shadowRoot.find("canvas");
 const drawnIn = (canvas) => canvas.width > 0 && work(canvas) > 0;
 
@@ -171,6 +172,66 @@ test("slots without a view fade out in explore mode and draw nothing there", asy
   explore(page, false);
   await pass(t, 1000);
   assert.ok(canvas.frames.length > frames);
+});
+
+test("a view that is told for the first time in explore mode brings the weather back", async (t) => {
+  const sky = skyNode({slots: ["air", "ground", "near"], view: {azimuth: 180}});
+  const page = await start(t, sky);
+  await pass(t, 1000);
+  explore(page, true);
+  assert.ok(paneIn(sky, "air").hasAttribute("data-gone"));
+  const frames = canvasIn(sky, "air").frames.length;
+  turnTo(page, sky, REST);
+  await pass(t, 1000);
+  assert.ok(canvasIn(sky, "air").frames.length > frames);
+  assert.notEqual(page.layer().style.opacity, "0");
+  assert.equal(paneIn(sky, "air").hasAttribute("data-gone"), false);
+});
+
+test("reduced motion that is switched on in the rain stops the frames at once, in the sky and in the layer, and the rain goes on when it is switched off", async (t) => {
+  for (const sky of [skyNode(), skyNode({})]) {
+    const page = await start(t, sky);
+    await pass(t, 20000);
+    const canvas = canvasIn(sky, "air") ?? inLayer(page).find(drawnIn);
+    reduceMotion(page, true);
+    await pass(t, 1000);
+    const frames = canvas.frames.length;
+    await pass(t, 10 * MINUTE);
+    assert.equal(canvas.frames.length, frames);
+    reduceMotion(page, false);
+    await pass(t, 1000);
+    assert.ok(canvas.frames.length > frames);
+    t.mock.timers.reset();
+  }
+});
+
+test("a still picture keeps its clouds in place through a long turn", async (t) => {
+  const sky = skyNode();
+  const page = await start(t, sky, {reduced: true, change: {...CLOUDY, wind_speed_10m: 40}});
+  await pass(t, 20000);
+  const canvas = canvasIn(sky, "air");
+  const clouds = spots(canvas);
+  assert.ok(clouds.length > 0);
+  for (let step = 1; step <= 20; step += 1) {
+    turnTo(page, sky, {azimuth: 180 + step});
+    await pass(t, 1000);
+  }
+  turnTo(page, sky, REST);
+  assert.deepEqual(spots(canvas), clouds);
+});
+
+test("a window without any size draws nothing and does no harm, and the rain is back with the size", async (t) => {
+  const sky = skyNode();
+  const page = await start(t, sky);
+  await pass(t, 2000);
+  const {innerWidth, innerHeight} = page.window;
+  Object.assign(page.window, {innerWidth: 0, innerHeight: 0});
+  await pass(t, 2000);
+  Object.assign(page.window, {innerWidth, innerHeight});
+  const frames = canvasIn(sky, "air").frames.length;
+  await pass(t, 1000);
+  assert.ok(canvasIn(sky, "air").frames.length > frames);
+  assert.deepEqual(page.errors, []);
 });
 
 test("while the visitor turns the sky the weather follows each told view once and draws nothing in between", async (t) => {

@@ -12,7 +12,10 @@ const SECONDS = Number(process.env.SECONDS_PER_RUN ?? 5);
 const SLOWDOWN = 4;
 const TICKS_PER_SECOND = 100;
 const DEGREES_PER_SECOND = 40;
-const [, , out = "build/measure.json", path = "/hills"] = process.argv;
+const [, , out, path] = process.argv;
+if (!out || !path) {
+  throw new Error("node measure.mjs <out.json> <page>, for example build/measure.json /hills");
+}
 
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 

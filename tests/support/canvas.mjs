@@ -101,6 +101,9 @@ export class FakeContext {
   }
 
   drawImage(image, ...area) {
+    if (image.width === 0 || image.height === 0) {
+      throw new Error("InvalidStateError: the image has no pixel");
+    }
     this.#count("drawImage");
     this.#draw("drawImage", {image, area});
   }

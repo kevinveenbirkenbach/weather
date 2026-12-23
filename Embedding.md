@@ -25,7 +25,7 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
 | --- | --- |
 | `<weather-layer>` | `latitude`, `longitude` (pin the place), `source`, `mode` (`full`, `still`, `values`, `off`; the visitor's choice wins), `hotkey`, `cookie-domain` |
 
-`<weather-layer>` is a fixed layer at `z-index: -1`; mounted after `<cosmos-sky>` it paints above the sky and below the page and never takes the pointer. It sets `data-covered` on itself while the page keeps its own background (see below), `data-mode` with the mode in force and `data-scheme` after the cosmos text color.
+`<weather-layer>` is a fixed layer at `z-index: -1`; mounted after `<cosmos-sky>` it paints above the sky and below the page and never takes the pointer. When `<cosmos-sky>` offers its slots, the pictures go in there instead (see Picture). It sets `data-covered` on itself while the page keeps its own background (see below), `data-mode` with the mode in force and `data-scheme` after the cosmos text color.
 
 ## Place
 
@@ -35,8 +35,8 @@ The place comes, in this order, from the element's `latitude` and `longitude`, f
 
 | Mode | Effect |
 | --- | --- |
-| `full` | Animated: at most 10 frames a second while rain or snow falls, at most one for drifting clouds, fog or a glow, none for a clear sky between refreshes. `prefers-reduced-motion: reduce` turns it into `still`. |
-| `still` | One picture per state; it is redrawn only when the state or the cosmos colors change. |
+| `full` | Animated: at most 10 frames a second while rain or snow falls, at most one for drifting clouds, fog or a glow, none for a clear sky between refreshes (without the slots of cosmos a clear sky with a few percent of cloud still gets one). While the visitor turns the sky it follows each `cosmos:view`. `prefers-reduced-motion: reduce` turns it into `still`, also when it is switched on later. |
+| `still` | One picture per state; it is redrawn only when the state, the cosmos colors or the view of the sky change. |
 | `values` | State, properties and events only; no canvas. A page inside a frame always runs `values`. |
 | `off` | No request, no drawing; the properties and `data-weather-condition` are removed and the state is `unknown`. |
 
@@ -78,7 +78,20 @@ Set on `:root` and registered with `@property`, so they transition:
 
 ## Picture
 
-The layer tints clouds, rain, fog and glow from `--cosmos-sky-top`, `--cosmos-sky-bottom` and `--cosmos-stage`; without cosmos it tints from the page's `color-scheme`. Every color it draws is clamped so `--cosmos-text` keeps 4.5:1 against the drawn pixel while `data-cosmos-legible` is `all`, and no drawn pixel lowers the contrast where it is `top`. A change of weather fades over 12 seconds, so the mean luminance never changes by more than 0.1 within a second. On screen the layer faces the equator like the default view of cosmos: north of the equator east is on the left, south of it on the right, and clouds, rain and snow drift where the wind blows to. While `window.cosmos.settings.explore` is true the layer fades to opacity 0 and stops drawing.
+The layer tints clouds, rain, fog and glow from `--cosmos-sky-top`, `--cosmos-sky-bottom` and `--cosmos-stage`; without cosmos it tints from the page's `color-scheme`. Every color it draws is clamped so `--cosmos-text` keeps 4.5:1 against the drawn pixel while `data-cosmos-legible` is `all`, and no drawn pixel lowers the contrast where it is `top`. A change of weather fades over 12 seconds, so the mean luminance never changes by more than 0.1 within a second.
+
+How it is drawn depends on what `<cosmos-sky>` offers:
+
+| `<cosmos-sky>` | Picture |
+| --- | --- |
+| `slots` holds `air` and `near` | Two canvases as children of `<cosmos-sky>`. `slot="air"` holds the far picture between the stars and the ground: glow, clouds, fog, thin rain and snow. `slot="near"` holds the near one in front of the ground: few, larger drops and flakes and a breath of fog. |
+| no `slots` (up to cosmos 0.10), or no cosmos | One picture in the layer itself, in front of everything cosmos paints. |
+
+With a `view` (`{azimuth, altitude, fov, horizon}` in degrees, `horizon` as a share of the window height) the weather looks where the sky looks: clouds, rain and snow stay at their place in the sky while the visitor turns, zooms or looks up, and the wind drives them in its true direction as seen from there. The library reads `view` again on every `cosmos:view`. Without one it faces the equator like the default view of cosmos: north of the equator east is on the left, south of it on the right.
+
+While `window.cosmos.settings.explore` is true the weather stays with a `view`, thin enough that a bright star at night keeps 4.5:1 against the sky around it; without one it fades to opacity 0 and stops drawing. A `<cosmos-sky>` that comes later, is replaced or is removed takes the pictures along; nothing has to be called.
+
+Both canvases have half the window's width and height. When frames take too long the slot pictures drop rain and snow step by step, down to a fifth, and bring them back when frames are quick again.
 
 ## Showing the weather behind an app
 

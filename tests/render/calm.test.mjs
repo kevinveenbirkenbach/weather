@@ -29,21 +29,40 @@ test("frames that take too long leave fewer drops, step by step and never none",
   assert.ok(calm.share < 0.3 && calm.share > 0);
 });
 
-test("the drops come back after a long run of quick frames, later after each fall", () => {
+function framesUntilAll(calm, took) {
+  let frames = 0;
+  while (calm.share < 1 && frames < 100000) {
+    calm.note(took(frames), BUDGET);
+    frames += 1;
+  }
+  return frames;
+}
+
+function fallen(times) {
   const calm = new Calm();
-  const quick = () => {
-    let frames = 0;
-    while (calm.share < 1 && frames < 100000) {
-      calm.note(5, BUDGET);
-      frames += 1;
-    }
-    return frames;
-  };
+  for (let fall = 0; fall < times; fall += 1) {
+    after(calm, 4, 80);
+    after(calm, 20, 20);
+    framesUntilAll(calm, () => 5);
+  }
   after(calm, 4, 80);
-  after(calm, 40, 20);
-  const first = quick();
-  after(calm, 4, 80);
-  after(calm, 40, 20);
-  const second = quick();
+  after(calm, 20, 20);
+  return calm;
+}
+
+test("the drops come back after a long run of quick frames, later after each fall", () => {
+  const [first, second] = [0, 1].map((times) => framesUntilAll(fallen(times), () => 5));
   assert.ok(first > 100 && second > first && second < 100000, `${first} then ${second} frames`);
+});
+
+test("the drops come back on a device that just keeps the budget or is late now and then", () => {
+  for (const took of [() => BUDGET * 0.9, (frame) => (frame % 40 === 0 ? 80 : 10)]) {
+    const frames = framesUntilAll(fallen(0), took);
+    assert.ok(frames < 1000, `${frames} frames`);
+  }
+});
+
+test("many falls on a page that stays open for long never keep the drops away for good", () => {
+  const frames = framesUntilAll(fallen(30), () => 5);
+  assert.ok(frames < 1500, `${frames} frames`);
 });
