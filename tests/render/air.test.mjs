@@ -111,7 +111,7 @@ test("near drops and flakes are fewer and larger than far ones", () => {
   assert.ok(near.length < far.length / 2 && long(near) > long(far), `${near.length} near, ${far.length} far drops`);
   const flakes = ["far", "near"].map((name) => airPicture(name, {levels: levels("snow"), size: SIZE}).drawn);
   const thin = flakes[0].filter(({shape}) => shape === "fill").flatMap(({path}) => path.map(({area}) => area[2]));
-  const thick = flakes[1].filter(({shape}) => shape === "drawImage").map(({matrix}) => Math.hypot(matrix[0], matrix[1]));
+  const thick = flakes[1].filter(({shape}) => shape === "drawImage").map(({matrix, area}) => Math.hypot(matrix[0], matrix[1]) * area[2]);
   assert.ok(thick.length > 0 && thick.length < thin.length / 2 && middle(thick) > middle(thin));
 });
 

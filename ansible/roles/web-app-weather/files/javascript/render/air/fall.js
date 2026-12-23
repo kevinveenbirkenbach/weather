@@ -18,11 +18,15 @@ export class Fall {
   speed = 0;
   #spec;
   #seeds;
+  #cycles;
+  #spots;
 
   constructor(spec) {
     const next = seeded(spec.seed);
     this.#spec = spec;
     this.#seeds = Float64Array.from({length: spec.count * 2}, next);
+    this.#cycles = new Float64Array(spec.count).fill(NaN);
+    this.#spots = new Float64Array(spec.count * 2);
   }
 
   get spec() {
@@ -43,9 +47,14 @@ export class Fall {
     const age = (t * this.speed) / (high - low) + this.#seeds[index * 2 + 1];
     const cycle = Math.floor(age);
     const left = ((1 - age + cycle) * (high - low)) / this.speed;
+    if (this.#cycles[index] !== cycle) {
+      this.#cycles[index] = cycle;
+      this.#spots[index * 2] = thrown(index, cycle, 0) * far;
+      this.#spots[index * 2 + 1] = thrown(index, cycle, 1) * far;
+    }
     this.up = low + left * this.speed;
-    this.east = wrap(thrown(index, cycle, 0) * far - levels.east * carry * left, -far, far);
-    this.north = wrap(thrown(index, cycle, 1) * far - levels.north * carry * left, -far, far);
-    this.range = Math.hypot(this.east, this.north);
+    this.east = wrap(this.#spots[index * 2] - levels.east * carry * left, -far, far);
+    this.north = wrap(this.#spots[index * 2 + 1] - levels.north * carry * left, -far, far);
+    this.range = Math.sqrt(this.east * this.east + this.north * this.north);
   }
 }

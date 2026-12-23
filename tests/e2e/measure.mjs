@@ -10,6 +10,7 @@ const { SIZES } = require("./build/tests/_hills.js");
 
 const RUNS = Number(process.env.RUNS ?? 5);
 const SECONDS = Number(process.env.SECONDS_PER_RUN ?? 5);
+const REST_LONGER = 3;
 const SLOWDOWN = 4;
 const TICKS_PER_SECOND = 100;
 const DEGREES_PER_SECOND = 40;
@@ -67,13 +68,13 @@ const turn = (page) =>
     requestAnimationFrame(step);
   }, DEGREES_PER_SECOND);
 
-async function during(page, read) {
+async function during(page, seconds, read) {
   const count = () => page.evaluate(() => [document.querySelector("weather-layer").paints, performance.now()]);
   const [[frames, start], used] = [await count(), await read()];
-  await page.waitForTimeout(resolveTimeout(SECONDS * 1000));
+  await page.waitForTimeout(resolveTimeout(seconds * 1000));
   const [[later, end], usedLater] = [await count(), await read()];
-  const seconds = (end - start) / 1000;
-  return { frames: (later - frames) / seconds, used: (usedLater - used) / seconds };
+  const passed = (end - start) / 1000;
+  return { frames: (later - frames) / passed, used: (usedLater - used) / passed };
 }
 
 async function measure(server, name, mode, turning) {
@@ -85,10 +86,11 @@ async function measure(server, name, mode, turning) {
   if (turning) {
     await turn(page);
   }
-  const whole = await during(page, async () => cpuSeconds(server.process().pid));
+  const seconds = turning ? SECONDS : SECONDS * REST_LONGER;
+  const whole = await during(page, seconds, async () => cpuSeconds(server.process().pid));
   await session.send("Emulation.setCPUThrottlingRate", { rate: SLOWDOWN });
   await page.waitForTimeout(resolveTimeout(500));
-  const main = await during(page, () => taskSeconds(session));
+  const main = await during(page, seconds, () => taskSeconds(session));
   await browser.close();
   return { frames: main.frames, main: main.used, whole: whole.used };
 }

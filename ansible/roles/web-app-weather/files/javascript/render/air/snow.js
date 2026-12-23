@@ -40,9 +40,9 @@ export function nearSnow(brush, sight, levels, {t, share}) {
       continue;
     }
     const size = Math.max(NEAR.spec.least, (NEAR.spec.size * sight.unit * 2) / NEAR.range);
-    sight.lean(NEAR.east + sway(index, t), NEAR.north + sway(index + 1, t), NEAR.up);
+    sight.place(NEAR.east + sway(index, t), NEAR.north + sway(index + 1, t), NEAR.up);
     if (sight.holds(size)) {
-      brush.stamp("flake", sight, size, size, NEAR.spec.alpha * clamp((NEAR.spec.far - NEAR.range) / EDGE, 0, 1));
+      brush.dab("flake", sight.x, sight.y, size, NEAR.spec.alpha * clamp((NEAR.spec.far - NEAR.range) / EDGE, 0, 1));
     }
   }
 }

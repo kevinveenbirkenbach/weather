@@ -29,6 +29,13 @@ export class AirBrush extends Brush {
     }
   }
 
+  dab(sprite, x, y, size, alpha) {
+    if (alpha > FAINT) {
+      this.context.globalAlpha = alpha;
+      this.context.drawImage(this.sprites[sprite], x - size / 2, y - size / 2, size, size);
+    }
+  }
+
   lay(picture) {
     this.context.globalAlpha = 1;
     this.context.drawImage(picture, 0, 0);

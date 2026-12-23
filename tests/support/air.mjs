@@ -67,9 +67,9 @@ export function sampled(sprite, u, v) {
   return {alpha: whole, over};
 }
 
-function stamped({image, matrix: [a, b, c, d, e, f], alpha}, x, y, stack) {
+function stamped({image, matrix: [a, b, c, d, e, f], area: [left, top, width, height], alpha}, x, y, stack) {
   const [dx, dy, det] = [x - e, y - f, a * d - b * c];
-  const [u, v] = [(d * dx - c * dy) / det, (a * dy - b * dx) / det];
+  const [u, v] = [((d * dx - c * dy) / det - left) / width - 0.5, ((a * dy - b * dx) / det - top) / height - 0.5];
   if (Math.abs(u) > 0.5 || Math.abs(v) > 0.5) {
     return;
   }
