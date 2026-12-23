@@ -132,11 +132,14 @@ proposals the operator may revise:
     keeps the values. Amended (owner 2026-12-23): over a sky with slots
     none for a clear sky either, even with a few percent of cloud; only
     while the visitor turns the sky may the weather follow each frame, one
-    drawing for each `cosmos:view`. The two pictures of decision 4 have
-    half the window's width and height, a quarter while nothing falls. They
-    make no canvas and no gradient per frame, and drop rain and snow step
-    by step while frames take too long. A test counts the work, never
-    milliseconds.
+    drawing for each `cosmos:view`; outside the explore mode only for a
+    turn of more than half a percent of the field of view (0.3 degrees at
+    60), so a trembling hand costs none. In the explore mode the sky lies
+    in front of the page, so there a covered page gets its pictures too.
+    The two pictures of decision 4 have half the window's width and height,
+    a quarter while nothing falls. They make no canvas and no gradient per
+    frame, and drop rain and snow step by step while frames take too long.
+    A test counts the work, never milliseconds.
 18. **Legibility**: no drawn weather lowers the contrast of
     `--cosmos-text` against the picture below 4.5:1 while
     `data-cosmos-legible` is `all`; the library clamps the luminance of
@@ -276,7 +279,9 @@ flowchart TD
       52.5° N 13.4° E and 69.6° N 18.9° E, `--cosmos-text` keeps 4.5:1
       against every drawn pixel while `data-cosmos-legible` is `all`.
 - [x] A page whose `body` keeps an opaque background gets no drawing and
-      the element carries `data-covered`; the values stay.
+      the element carries `data-covered`; the values stay. Only the explore
+      mode over a sky with slots lifts both, because the sky then lies in
+      front of the page.
 - [x] While `window.cosmos.settings.explore` is true the layer's opacity
       is 0. Amended (owner 2026-12-23): only without a `view` of the sky;
       with one the weather stays, thin.

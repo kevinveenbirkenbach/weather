@@ -1,6 +1,8 @@
 // nocheck: mirrored-unit-test - the unit tests live in the weather repository under tests/, outside the role directory core pulls
 export const SKY = "cosmos-sky";
 export const SLOTS = {far: "air", near: "near"};
+const HIDDEN = ["colors", "off"];
+const MODE = "data-mode";
 
 const holdsSky = (node) => node.localName === SKY || Boolean(node.querySelector?.(SKY));
 
@@ -13,7 +15,14 @@ export function offersSlots(sky) {
   return Array.isArray(slots) && Object.values(SLOTS).every((name) => slots.includes(name));
 }
 
-export function touchesSky({target, addedNodes, removedNodes}) {
+export function showsSky(settings) {
+  return settings?.explore === true || !HIDDEN.includes(settings?.mode);
+}
+
+export function touchesSky({type, target, oldValue, addedNodes, removedNodes}) {
+  if (type === "attributes") {
+    return target.localName === SKY && target.getAttribute(MODE) !== oldValue;
+  }
   return target.localName === SKY || [...addedNodes, ...removedNodes].some(holdsSky);
 }
 
@@ -34,7 +43,7 @@ export class SkyWatch {
         this.#changed();
       }
     });
-    observer.observe(document.documentElement, {childList: true, subtree: true});
+    observer.observe(document.documentElement, {attributeFilter: [MODE], attributeOldValue: true, childList: true, subtree: true});
     this.#observer = observer;
     if (!customElements.get(SKY)) {
       customElements.whenDefined(SKY).then(() => this.#observer === observer && this.#changed());

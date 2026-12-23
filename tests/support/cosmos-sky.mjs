@@ -1,11 +1,12 @@
 import {tones} from "/cosmos/astro/astro.js";
-import {Base, clearDocument, element, emit, fadePage, paintDocument, sheet} from "/cosmos/dom.js";
+import {Base, clearDocument, element, emit, fadePage, paintDocument, sheet, surfacesCleared} from "/cosmos/dom.js";
 import {Explorer} from "/cosmos/explore/explore.js";
 import {lens, paintGround, paintSky, place, skyView} from "/cosmos/view.js";
 
 const CSS = `
 :host { position: fixed; inset: 0; z-index: -1; display: block; pointer-events: none; contain: strict; }
 canvas, ::slotted(*) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+:host(:is([data-mode="colors"], [data-mode="off"], [data-covered])) :is(canvas, slot) { display: none; }
 :host([data-explore]) { z-index: 2147483647; pointer-events: auto; cursor: grab; touch-action: none; }
 `;
 const PLACE = {latitude: 52.5, longitude: 13.4};
@@ -23,6 +24,7 @@ export class CosmosSky extends Base {
   #frame = 0;
   #told = "";
   #stage = "";
+  #mode = "full";
   paints = 0;
   blank = false;
 
@@ -44,7 +46,13 @@ export class CosmosSky extends Base {
   }
 
   get settings() {
-    return {place: "attribute", ...this.#place(), explore: Boolean(this.#explorer)};
+    return {mode: this.#mode, place: "attribute", ...this.#place(), explore: Boolean(this.#explorer)};
+  }
+
+  set settings({mode}) {
+    this.#mode = mode;
+    emit("change", this.settings);
+    this.#soon();
   }
 
   connectedCallback() {
@@ -102,6 +110,12 @@ export class CosmosSky extends Base {
 
   #draw() {
     this.paints += 1;
+    const mode = this.#explorer ? "full" : this.#mode;
+    this.dataset.mode = mode;
+    this.toggleAttribute("data-covered", !this.#explorer && !surfacesCleared());
+    if (mode !== "full" || this.hasAttribute("data-covered")) {
+      return;
+    }
     this.#tell(this.view);
     if (!this.blank) {
       this.#paint();
@@ -138,6 +152,9 @@ customElements.define("cosmos-sky", CosmosSky);
 globalThis.cosmos = {
   get settings() {
     return document.querySelector("cosmos-sky")?.settings ?? null;
+  },
+  set settings(value) {
+    document.querySelector("cosmos-sky").settings = value;
   },
 };
 if (document.querySelector("script[data-cosmos]") && !document.querySelector("cosmos-sky")) {

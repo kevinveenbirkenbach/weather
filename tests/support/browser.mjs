@@ -124,6 +124,7 @@ export class FakeNode extends EventTarget {
     const old = this.getAttribute(name);
     this.mutations.push(name);
     this.attributes.set(name, String(value));
+    tell(page?.observers ?? [], {type: "attributes", attributeName: name, oldValue: old, target: this, addedNodes: [], removedNodes: []});
     if (this.constructor.observedAttributes?.includes(name)) {
       lifecycle(this, "attributeChangedCallback", name, old, String(value));
     }
@@ -341,14 +342,14 @@ const PLAIN_PAGE = Object.freeze({
   prepare: () => {},
 });
 
-function dress(document, {cookie, config, sky}) {
+function dress(document, {cookie, config: settings, sky}) {
   if (cookie) {
     document.cookie = cookie;
     document.cookieWrites.length = 0;
   }
-  if (config) {
+  if (settings) {
     const script = new FakeNode("script");
-    script.setAttribute("data-weather", JSON.stringify(config));
+    script.setAttribute("data-weather", JSON.stringify(settings));
     document.head.append(script);
   }
   if (sky) {

@@ -20,10 +20,11 @@ async function start(t, sky, {change = {}, ...options} = {}) {
   return open(t, ENTRY, {config: BERLIN, respond: reply(change), cosmos: {settings: {explore: false}}, prepare: (page) => sky && page.document.body.prepend(sky), ...options});
 }
 
-const explore = (page, on) => {
-  globalThis.cosmos.settings.explore = on;
+const tell = (page, settings) => {
+  Object.assign(globalThis.cosmos.settings, settings);
   page.document.dispatchEvent(new Event("cosmos:change"));
 };
+const explore = (page, on) => tell(page, {explore: on});
 
 const spots = (canvas) => canvas.drawn.filter(({shape}) => shape === "drawImage").map(({matrix}) => [matrix[4], matrix[5]]);
 const streaks = (canvas) => canvas.drawn.filter(({shape}) => shape === "stroke").reduce((sum, {path}) => sum + path.length, 0);
@@ -47,9 +48,63 @@ test("a sky without the slots leaves the whole picture in weather's own layer", 
     const page = await start(t, sky);
     await pass(t, 3000);
     assert.equal(sky.children.length, 0);
-    assert.equal(inLayer(page).filter(drawnIn).length, 1);
+    const [whole, ...more] = inLayer(page).filter(drawnIn);
+    assert.deepEqual([whole.width, whole.height, more.length], [page.window.innerWidth, page.window.innerHeight, 0]);
     t.mock.timers.reset();
   }
+});
+
+test("a cosmos that shows no sky leaves the picture in weather's own layer, and gets it when it shows the sky again", async (t) => {
+  for (const mode of ["colors", "off"]) {
+    const sky = skyNode();
+    const page = await start(t, sky);
+    await pass(t, 1000);
+    assert.ok(drawnIn(canvasIn(sky, "air")));
+    tell(page, {mode});
+    await pass(t, 1000);
+    assert.equal(sky.children.length, 0);
+    assert.equal(inLayer(page).filter(drawnIn).length, 1);
+    tell(page, {explore: true});
+    await pass(t, 1000);
+    assert.ok(drawnIn(canvasIn(sky, "air")), `explored from the mode ${mode}`);
+    tell(page, {explore: false});
+    assert.equal(sky.children.length, 0);
+    tell(page, {mode: "full"});
+    await pass(t, 1000);
+    assert.ok(drawnIn(canvasIn(sky, "air")));
+    assert.deepEqual(inLayer(page), []);
+    t.mock.timers.reset();
+  }
+});
+
+test("a cosmos that turns its sky off without telling anybody still gives the picture back to weather's own layer", async (t) => {
+  const sky = skyNode();
+  const page = await start(t, sky);
+  const turn = (mode) => {
+    globalThis.cosmos.settings.mode = mode;
+    sky.setAttribute("data-mode", mode);
+  };
+  for (const [mode, inSky] of [["full", 2], ["colors", 0], ["full", 2]]) {
+    turn(mode);
+    await pass(t, 1000);
+    assert.equal(sky.children.length, inSky, mode);
+  }
+  const refreshes = () => page.document.documentElement.mutations.filter((name) => name === "data-weather-mode").length;
+  const before = refreshes();
+  turn("full");
+  await pass(t, 0);
+  assert.equal(refreshes(), before, "the same mode once more asks for no refresh");
+});
+
+test("a page that covers the sky shows the weather while the visitor explores the sky in front of it", async (t) => {
+  const sky = skyNode();
+  const page = await start(t, sky);
+  page.surfaces.body.backgroundColor = "rgb(255, 255, 255)";
+  tell(page, {explore: true});
+  await pass(t, 1000);
+  assert.ok(drawnIn(canvasIn(sky, "air")));
+  tell(page, {explore: false});
+  assert.equal(sky.children.length, 0);
 });
 
 test("clouds alone need no near picture", async (t) => {
@@ -268,6 +323,41 @@ test("while the visitor turns the sky the weather follows each told view once an
   await pass(t, 1000);
   const after = canvas.frames.length - frames - 60;
   assert.ok(after > 0 && after <= 10, `${after} frames in the second after the turn`);
+});
+
+test("a hand that trembles costs no frame, a slow turn is followed, and an explored sky is followed exactly", async (t) => {
+  const sky = skyNode({slots: ["air", "ground", "near"], view: {azimuth: 180, altitude: 10, fov: 60, horizon: 0.5 + 10 / 60}});
+  const page = await start(t, sky, {reduced: true});
+  await pass(t, 20000);
+  const canvas = canvasIn(sky, "air");
+  const look = (azimuth, altitude) => turnTo(page, sky, {azimuth, altitude, horizon: 0.5 + altitude / 60});
+  const tremble = async (middle) => {
+    look(middle, 10);
+    await pass(t, 16);
+    const still = canvas.frames.length;
+    for (let step = 0; step < 60; step += 1) {
+      look((middle + 360 + (step % 2 ? 0.1 : -0.1)) % 360, 10 + (step % 3 ? 0.1 : -0.1));
+      await pass(t, 16);
+    }
+    assert.equal(canvas.frames.length, still, `a hand held towards ${middle} degrees`);
+  };
+  await tremble(0);
+  await tremble(180);
+  const frames = canvas.frames.length;
+  for (let step = 1; step <= 60; step += 1) {
+    look(180 + step / 10, 10);
+    await pass(t, 16);
+  }
+  const followed = canvas.frames.length - frames;
+  assert.ok(followed >= 10 && followed <= 20, `${followed} frames for a turn of 6 degrees`);
+  explore(page, true);
+  await pass(t, 1000);
+  const before = canvas.frames.length;
+  for (let step = 1; step <= 10; step += 1) {
+    look(186 + step / 10, 10);
+    await pass(t, 16);
+  }
+  assert.equal(canvas.frames.length - before, 10);
 });
 
 test("a still picture and a clear sky follow the turned view without a frame of their own", async (t) => {

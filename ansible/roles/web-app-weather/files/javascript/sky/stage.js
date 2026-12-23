@@ -12,6 +12,7 @@ import {Sight, keepView, readView, restView, sameView} from "./sight.js";
 
 export const SCALE = 0.5;
 export const SOFT_SCALE = 0.25;
+export const TREMBLE = 0.005;
 const NO_TINT = Object.freeze({key: "", colors: null, inks: null, sprites: null});
 
 const reachesNear = ({rain, snow, fog}) => rain > 0 || snow > 0 || fog > 0;
@@ -40,6 +41,10 @@ export class Stage {
     return this.#sky !== null;
   }
 
+  get raised() {
+    return this.docked && this.#explore;
+  }
+
   get follows() {
     return readView(this.#sky) !== null;
   }
@@ -53,7 +58,7 @@ export class Stage {
   }
 
   get turned() {
-    return this.docked && !sameView(this.view, this.#drawn);
+    return this.docked && !sameView(this.view, this.#drawn, this.#explore ? 0 : TREMBLE);
   }
 
   hang(sky, latitude, explore) {
@@ -74,12 +79,12 @@ export class Stage {
 
   tint() {
     const look = readLook();
-    const key = lookKey(look);
-    if (key !== this.#tint.key) {
+    const tone = lookKey(look);
+    if (tone !== this.#tint.key) {
       const colors = palette(look);
-      this.#tint = {key, colors, inks: Object.fromEntries(Object.entries(colors).map(([name, color]) => [name, css(color)])), sprites: null};
+      this.#tint = {key: tone, colors, inks: Object.fromEntries(Object.entries(colors).map(([name, color]) => [name, css(color)])), sprites: null};
     }
-    return key;
+    return tone;
   }
 
   draw(size, levels, moment) {

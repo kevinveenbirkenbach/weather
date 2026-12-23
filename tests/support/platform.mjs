@@ -28,7 +28,8 @@ export class FakeObserver {
   }
 
   note(record) {
-    if (!this.watches.some(({target, childList, subtree}) => childList && (target === record.target || (subtree && holds(target, record.target))))) {
+    const wanted = ({childList, attributeFilter}) => (record.type === "attributes" ? attributeFilter?.includes(record.attributeName) : childList);
+    if (!this.watches.some((watch) => wanted(watch) && (watch.target === record.target || (watch.subtree && holds(watch.target, record.target))))) {
       return;
     }
     this.records.push(record);

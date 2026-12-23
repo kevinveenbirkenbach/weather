@@ -7,7 +7,7 @@ import {Drawing} from "./render/drawing.js";
 import {luminance} from "./render/legible.js";
 import {EMPTY, levelsOf} from "./render/levels.js";
 import {readLook} from "./render/look.js";
-import {SkyWatch, skyElement} from "./sky/dock.js";
+import {SkyWatch, showsSky, skyElement} from "./sky/dock.js";
 import {Stage} from "./sky/stage.js";
 import {UNKNOWN, frozen, sameValues} from "./state.js";
 import {MODES, prefsCookie, readPrefs} from "./ui/cookie.js";
@@ -211,7 +211,7 @@ export class WeatherLayer extends Base {
     const cell = cellOf(this.#place());
     const away = this.#hang(cell?.latitude ?? 0);
     const drawing = this.mode === "full" || this.mode === "still";
-    const covered = drawing && !surfacesCleared();
+    const covered = drawing && !this.#stage.raised && !surfacesCleared();
     this.toggleAttribute("data-covered", covered);
     this.#syncPanel(covered);
     if (!drawing || covered) {
@@ -224,8 +224,9 @@ export class WeatherLayer extends Base {
   }
 
   #hang(latitude) {
-    const explore = cosmosSettings()?.explore === true;
-    if (this.#stage.hang(skyElement(), latitude, explore)) {
+    const settings = cosmosSettings();
+    const explore = settings?.explore === true;
+    if (this.#stage.hang(showsSky(settings) ? skyElement() : null, latitude, explore)) {
       this.#drawing.repaint();
     }
     const away = explore && !this.#stage.follows;

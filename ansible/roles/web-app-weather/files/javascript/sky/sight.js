@@ -24,8 +24,15 @@ export function readView(sky) {
   return view && PARTS.every((name) => Number.isFinite(view[name])) && view.fov > 0 ? view : null;
 }
 
-export function sameView(first, second) {
-  return PARTS.every((name) => first[name] === second[name]);
+/**
+ * Args:
+ *   first, second: two views as readView returns them.
+ *   slack: how far they may lie apart and still count as the same, as a share of the field of view of the first.
+ */
+export function sameView(first, second, slack) {
+  const apart = (name) => Math.abs(first[name] - second[name]);
+  const turn = Math.min(apart("azimuth"), 360 - apart("azimuth"));
+  return [turn, apart("altitude"), apart("fov"), apart("horizon") * first.fov].every((degrees) => degrees <= slack * first.fov);
 }
 
 export function keepView(view, out) {
