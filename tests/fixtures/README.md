@@ -18,7 +18,8 @@ present; the unit tests read the same files:
 unchanged at 2026-12-11T23:55:44Z, one `curl` call with a generic
 User-Agent and no key, cookie or other personal data, from the URLs above;
 Open-Meteo names 2026-12-11T23:45 as its instant, Bright Sky
-2026-12-11T23:30:00+00:00 (Berlin-Tempelhof): an overcast, dry night.
+2026-12-11T23:30:00+00:00 (Berlin-Tempelhof): an overcast, dry night. Their
+credits and licences are in [NOTICE.md](../../NOTICE.md).
 
 **Written from the documentation: `openweathermap.json`.** Its endpoint needs
 an API key, so the file follows the response shape OpenWeatherMap documents,
