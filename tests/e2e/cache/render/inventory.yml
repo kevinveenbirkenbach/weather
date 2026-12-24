@@ -2,7 +2,6 @@
 all:
   vars:
     ansible_connection: local
-    ansible_python_interpreter: "{{ ansible_playbook_python }}"
     rendered: "{{ lookup('ansible.builtin.env', 'WEATHER_CACHE_OUT') }}/{{ inventory_hostname }}"
   children:
     web-app-weather:
