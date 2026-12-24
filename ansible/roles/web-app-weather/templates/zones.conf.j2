@@ -110,5 +110,10 @@ server
     proxy_hide_header Link;
     proxy_hide_header {{ WEATHER_FETCHED_HEADER }};
     add_header {{ WEATHER_FETCHED_HEADER }} $msec;
+    header_filter_by_lua_block {
+        if ngx.status ~= 200 and ngx.status ~= 429 then
+            ngx.status = 502
+        end
+    }
   }
 }

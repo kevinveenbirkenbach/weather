@@ -79,3 +79,65 @@ jobs:
             tests/e2e/build/test-results
             tests/e2e/build/report
           retention-days: 14
+
+  cache:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tests/e2e
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the core whose templates and plugins render the role
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: infinito-nexus/core
+          ref: 33be668b9f14370d4e60cd525b9f31605383b61f # main of 2026-12-24
+          path: tests/e2e/build/core
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            !/locale/
+            !/tests/
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Install the locked Ansible
+        run: |
+          python3 -m venv build/ansible
+          build/ansible/bin/pip install --require-hashes --only-binary=:all: --requirement cache/requirements.txt
+
+      - name: Install Playwright
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Issue the certificates of the invented services and of the site
+        run: cache/certificates.sh build/cache/tls
+
+      - name: Render the role beside core
+        run: cache/render.sh build/cache --limit served
+
+      - name: Start the web servers and the invented services
+        run: docker compose --file cache/compose.yml up --wait --force-recreate --quiet-pull
+
+      - name: Prove the seven promises
+        run: node --test --test-concurrency=1 "cache/promises/*.spec.mjs"
+
+      - name: Run the role's cell cache specs against the web servers
+        run: |
+          node stage.mjs
+          WEATHER_FRONT=limited npx playwright test --config cache/playwright.config.cjs --grep "the cell cache" --grep-invert "runs with Bright Sky pinned|skipped without a configured key"
+          WEATHER_FRONT=brightsky npx playwright test --config cache/playwright.config.cjs --grep "runs with Bright Sky pinned"
+          WEATHER_FRONT=openweathermap npx playwright test --config cache/playwright.config.cjs --grep "skipped without a configured key"
+
+      - name: Show what the servers logged
+        if: ${{ failure() }}
+        run: docker compose --file cache/compose.yml logs --no-color --tail 100

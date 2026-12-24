@@ -1,0 +1,91 @@
+name: weather-cache
+
+x-front: &front
+  image: openresty/openresty:1.31.9.1-alpine@sha256:604c8c67ac5531f564c4ad282a8c3bb137c5a5ecb6caefb6e4354fae9d96b637
+  command: [openresty, -g, "daemon off;"]
+  networks: [inside]
+  depends_on:
+    service: {condition: service_healthy}
+  healthcheck:
+    test: [CMD, nc, -z, 127.0.0.1, "443"]
+    interval: 1s
+    timeout: 2s
+    retries: 30
+
+services:
+  service:
+    image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    command: [node, /service/service.mjs]
+    init: true
+    networks:
+      inside:
+        aliases: [api.open-meteo.com, customer-api.open-meteo.com, api.brightsky.dev, api.openweathermap.org]
+    volumes:
+      - ./service.mjs:/service/service.mjs:ro
+      - ../../../ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin:/service/answers:ro
+      - ../build/cache/tls:/tls:ro
+    healthcheck:
+      test: [CMD, nc, -z, 127.0.0.1, "443"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+  limited:
+    <<: *front
+    volumes:
+      - ../build/cache/limited/etc/nginx/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - ../build/cache/limited/etc/nginx:/etc/nginx:ro
+      - ../build/cache/limited/var/www:/var/www:ro
+      - ../build/cache/tls:/etc/ssl/invented:ro
+      - ../build/cache/tls/live:/etc/letsencrypt/live:ro
+  roomy:
+    <<: *front
+    volumes:
+      - ../build/cache/roomy/etc/nginx/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - ../build/cache/roomy/etc/nginx:/etc/nginx:ro
+      - ../build/cache/roomy/var/www:/var/www:ro
+      - ../build/cache/tls:/etc/ssl/invented:ro
+      - ../build/cache/tls/live:/etc/letsencrypt/live:ro
+  aging:
+    <<: *front
+    volumes:
+      - ../build/cache/aging/etc/nginx/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - ../build/cache/aging/etc/nginx:/etc/nginx:ro
+      - ../build/cache/aging/var/www:/var/www:ro
+      - ../build/cache/tls:/etc/ssl/invented:ro
+      - ../build/cache/tls/live:/etc/letsencrypt/live:ro
+  open-meteo:
+    <<: *front
+    volumes:
+      - ../build/cache/open-meteo/etc/nginx/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - ../build/cache/open-meteo/etc/nginx:/etc/nginx:ro
+      - ../build/cache/open-meteo/var/www:/var/www:ro
+      - ../build/cache/tls:/etc/ssl/invented:ro
+      - ../build/cache/tls/live:/etc/letsencrypt/live:ro
+  brightsky:
+    <<: *front
+    volumes:
+      - ../build/cache/brightsky/etc/nginx/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - ../build/cache/brightsky/etc/nginx:/etc/nginx:ro
+      - ../build/cache/brightsky/var/www:/var/www:ro
+      - ../build/cache/tls:/etc/ssl/invented:ro
+      - ../build/cache/tls/live:/etc/letsencrypt/live:ro
+  openweathermap:
+    <<: *front
+    volumes:
+      - ../build/cache/openweathermap/etc/nginx/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - ../build/cache/openweathermap/etc/nginx:/etc/nginx:ro
+      - ../build/cache/openweathermap/var/www:/var/www:ro
+      - ../build/cache/tls:/etc/ssl/invented:ro
+      - ../build/cache/tls/live:/etc/letsencrypt/live:ro
+  commercial:
+    <<: *front
+    volumes:
+      - ../build/cache/commercial/etc/nginx/nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf:ro
+      - ../build/cache/commercial/etc/nginx:/etc/nginx:ro
+      - ../build/cache/commercial/var/www:/var/www:ro
+      - ../build/cache/tls:/etc/ssl/invented:ro
+      - ../build/cache/tls/live:/etc/letsencrypt/live:ro
+
+networks:
+  inside:
+    internal: true

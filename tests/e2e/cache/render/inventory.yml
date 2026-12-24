@@ -1,0 +1,46 @@
+---
+all:
+  vars:
+    ansible_connection: local
+    rendered: "{{ lookup('ansible.builtin.env', 'WEATHER_CACHE_OUT') }}/{{ inventory_hostname }}"
+  children:
+    web-app-weather:
+      children:
+        served:
+          hosts:
+            limited:
+              WEATHER_RATE: 120
+              WEATHER_MISS_RATE: 30
+          children:
+            roomier:
+              vars:
+                WEATHER_RATE: 6000
+                WEATHER_BURST: 1000
+                WEATHER_MISS_RATE: 6000
+                WEATHER_MISS_BURST: 1000
+                WEATHER_QUOTAS: {open-meteo: 6000, brightsky: 6000, openweathermap: 6000}
+                WEATHER_USER_AGENT: "invented-agent/1.0 (+https://proof.example)"
+              hosts:
+                roomy:
+                aging:
+                  aging: {fresh: 1s, limit: 15}
+                open-meteo:
+                  WEATHER_PROVIDER: open-meteo
+                brightsky:
+                  WEATHER_PROVIDER: brightsky
+                openweathermap:
+                  page: true
+                  WEATHER_PROVIDER: openweathermap
+                  WEATHER_API_KEY: invented-paid-key
+                commercial:
+                  WEATHER_RATE: 60
+                  WEATHER_BURST: 8
+                  WEATHER_API_KEY: invented-commercial-key
+        refused:
+          hosts:
+            keyless:
+              WEATHER_PROVIDER: openweathermap
+            misnamed:
+              WEATHER_PROVIDER: invented-weather
+            unquotable:
+              WEATHER_API_KEY: "invented key; $with \"quotes\""

@@ -1,0 +1,33 @@
+---
+- name: "Render the front proxy of the weather role from core's templates"
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.template', lookup('path_absolute', item.src), template_vars=vhost) }}"
+    dest: "{{ rendered }}{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - src: roles/sys-svc-webserver-core/templates/nginx.conf.j2
+      dest: "{{ lookup('nginx', 'files.configuration') }}"
+    - src: roles/sys-svc-webserver-core/templates/default_server.conf.j2
+      dest: "{{ lookup('nginx', 'directories.configuration.global') }}default_server.conf"
+    - src: roles/sys-front-tls/templates/http.conf.j2
+      dest: "{{ lookup('nginx', 'files.domain', domain, protocol='http') }}"
+    - src: roles/sys-front-inj-all/templates/body_filter.lua.j2
+      dest: "{{ lookup('nginx', 'files.lua', domain) }}"
+    - src: roles/web-app-weather/templates/proxy.conf.j2
+      dest: "{{ lookup('nginx', 'files.domain', domain) }}"
+    - src: roles/web-app-weather/templates/playwright.env.j2
+      dest: /playwright.env
+  loop_control:
+    label: "{{ item.src }}"
+  vars:
+    application_id: web-app-weather
+    domain: "{{ lookup('domain', application_id) }}"
+    vhost:
+      application_id: "{{ application_id }}"
+      domain: "{{ domain }}"
+      WEATHER_CDN: "{{ lookup('cdn', application_id) }}"
+      inj_enabled: "{{ lookup('applications') | inj_enabled(application_id, injections) }}"
+      inj_top_features: "{{ injections | inj_features('top') }}"
+      inj_head_features: "{{ injections | inj_features('head') }}"
+      inj_body_features: "{{ injections | inj_features('body') }}"
+    injections: "{{ (lookup('ansible.builtin.file', lookup('path_absolute', 'roles/sys-front-inj-all/vars/main.yml')) | from_yaml).SRV_WEB_INJ_COMP_FEATURES_ALL }}"
