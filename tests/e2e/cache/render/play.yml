@@ -1,0 +1,48 @@
+---
+- name: "Render the front proxy of each deployment"
+  hosts: all
+  gather_facts: false
+  vars:
+    DOMAIN_PRIMARY: proof.example
+    NETWORK_PUBLIC_DNS_RESOLVERS: ["{{ NETWORK_DOCKER_EMBEDDED_DNS_RESOLVER }}"]
+    WEATHER_UPSTREAM_CA: /etc/ssl/invented/ca.crt
+  vars_files:
+    - roles/web-app-weather/vars/main.yml
+  tasks:
+    - name: "Read core's applications once for every task"
+      applications_carrier:
+        provider_view: true
+
+    - name: "Keep every written file below the output folder"
+      ansible.builtin.set_fact:
+        WEATHER_ZONES_FILE: "{{ rendered }}{{ WEATHER_ZONES_FILE }}"
+        WEATHER_CDN: "{{ WEATHER_CDN | to_json | replace('\"/var/www/', '\"' ~ rendered ~ '/var/www/') | from_json }}"
+        WEATHER_RELEASE: "{{ WEATHER_RELEASE }}"
+        WEATHER_MODULES: "{{ WEATHER_MODULES if page | default(false) else WEATHER_MODULES | selectattr('entry', 'defined') }}"
+
+    - name: "Let the answers of '{{ inventory_hostname }}' age within seconds"
+      ansible.builtin.set_fact:
+        WEATHER_FRESH: "{{ aging.fresh }}"
+        WEATHER_STALE_LIMIT: "{{ aging.limit }}"
+      when: aging is defined
+
+    - name: "Make the folders core's web server role makes"
+      directory_batch:
+        paths: "{{ (lookup('nginx', 'directories.ensure_paths') | map('regex_replace', '^', rendered)) + [WEATHER_CDN.role.release.js] }}"
+        mode: "0755"
+
+    - name: "Add another site of the deployment behind the same front proxy"
+      ansible.builtin.copy:
+        src: "{{ lookup('ansible.builtin.env', 'WEATHER_CACHE_DIR') }}/render/neighbour.conf"
+        dest: "{{ rendered }}{{ lookup('nginx', 'directories.configuration.servers') }}https/www.proof.example.conf"
+        mode: "0644"
+
+    - name: "Run the weather role"
+      ansible.builtin.include_role:
+        name: web-app-weather
+        tasks_from: 00_core.yml
+  handlers:
+    - name: "Leave the start of the server to compose"
+      ansible.builtin.debug:
+        msg: "compose starts the server after the rendering"
+      listen: [restart-openresty, reload-openresty]

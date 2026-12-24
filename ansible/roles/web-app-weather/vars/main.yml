@@ -17,7 +17,7 @@ WEATHER_FRESH: "15m"
 WEATHER_BROWSER_FRESH: "5m"
 WEATHER_STALE_LIMIT: 10800
 WEATHER_PROVIDER_HEADER: >-
-  {{ lookup('ansible.builtin.file', WEATHER_SOURCE ~ '/ask.js') | regex_search('PROVIDER_HEADER = "([^"]+)"', '\\1') | first }}
+  {{ lookup('ansible.builtin.file', WEATHER_SOURCE ~ '/ask.js') | regex_search('PROVIDER_HEADER = "([^"]+)"', '\1') | first }}
 WEATHER_HEADERS: "{{ {WEATHER_PROVIDER_HEADER: '$weather_provider', 'X-Cache-Status': '$upstream_cache_status'} }}"
 WEATHER_FETCHED_HEADER: "X-Weather-Fetched"
 WEATHER_CLIENT_HEADER: "X-Weather-Client"
