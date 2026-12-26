@@ -8,6 +8,7 @@
   {"src": "place.js", "dest": "place.js"},
   {"src": "state.js", "dest": "state.js"},
   {"src": "ui/cookie.js", "dest": "ui/cookie.js"},
+  {"src": "ui/credit.js", "dest": "ui/credit.js"},
   {"src": "ui/dom.js", "dest": "ui/dom.js"},
   {"src": "ui/icons.js", "dest": "ui/icons.js"},
   {"src": "ui/keys.js", "dest": "ui/keys.js"},

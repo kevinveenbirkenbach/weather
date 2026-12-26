@@ -230,8 +230,8 @@ test("the panel is a popover built on its first opening; every control is an ico
     assert.equal(button.hasAttribute("disabled"), false);
   }
   const credit = panel.find("p").find((node) => node.getAttribute("class") === "credit");
-  assert.equal(credit.textContent, globalThis.weather.state.credit);
-  assert.equal(credit.find("a")[0].getAttribute("href"), "https://open-meteo.com/");
+  assert.ok(credit.textContent.startsWith(globalThis.weather.state.credit));
+  assert.deepEqual(credit.find("a").map((node) => node.getAttribute("href")), [globalThis.weather.state.creditUrl, globalThis.weather.state.licenceUrl]);
   assert.equal(page.document.activeElement.getAttribute("aria-pressed"), "true");
   globalThis.weather.close();
   globalThis.weather.open();

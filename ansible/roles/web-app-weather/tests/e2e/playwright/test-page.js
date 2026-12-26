@@ -28,7 +28,8 @@ test("the standalone page shows the condition icon, temperature, wind and the pr
   await expect(page.locator("#condition")).toHaveAttribute("aria-label", "Rain");
   await expect(page.locator("#reading")).toContainText("°C");
   await expect(page.locator("#reading")).toContainText("m/s");
-  await expect(page.locator("#credit a")).toHaveAttribute("href", CREDIT_LINKS["open-meteo"]);
+  await expect(page.locator("#credit a").first()).toHaveAttribute("href", CREDIT_LINKS["open-meteo"]);
+  await expect(page.locator("#credit a").last()).toHaveAttribute("href", await page.evaluate(() => globalThis.weather.state.licenceUrl));
 });
 
 test("each provider's Berlin answer, set to rain, reaches the page as rain with that provider's credit", async ({ page }) => {
@@ -45,7 +46,7 @@ test("each provider's Berlin answer, set to rain, reaches the page as rain with 
     await openPage(page, BERLIN_PLACE);
     await expect.poll(() => page.evaluate(() => window.weather.state.provider), { message: provider }).toBe(provider);
     expect(await conditionOf(page), `${provider} maps Berlin to rain`).toBe("rain");
-    await expect(page.locator("#credit a")).toHaveAttribute("href", CREDIT_LINKS[provider]);
+    await expect(page.locator("#credit a").first()).toHaveAttribute("href", CREDIT_LINKS[provider]);
   }
 });
 

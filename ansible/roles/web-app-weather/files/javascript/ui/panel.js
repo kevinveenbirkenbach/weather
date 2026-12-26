@@ -62,15 +62,15 @@ export class Panel {
     }
   }
 
-  sync({mode, condition, label, note, credit, link, hint}) {
+  sync({mode, condition, label, note, credit, hint}) {
     for (const name of MODES) {
       this.#buttons[name].setAttribute("aria-pressed", String(name === mode));
     }
     this.#condition.replaceChildren(icon(condition));
     this.#condition.setAttribute("aria-label", label);
     this.#note.textContent = note;
-    this.#credit.replaceChildren(...(credit ? [link ? element("a", {href: link, target: "_blank", rel: "noopener noreferrer"}, credit) : credit] : []));
-    this.#credit.hidden = !credit;
+    this.#credit.replaceChildren(...credit);
+    this.#credit.hidden = !credit.length;
     this.#hint.textContent = hint;
   }
 }

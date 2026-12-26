@@ -11,9 +11,5 @@ export function adapt(provider, body) {
     return null;
   }
   const adapter = PROVIDERS[provider];
-  return settle({...adapter.adapt(body), provider, credit: adapter.CREDIT});
-}
-
-export function creditLink(provider) {
-  return Object.hasOwn(PROVIDERS, provider ?? "") ? PROVIDERS[provider].LINK : null;
+  return settle({...adapter.adapt(body), provider, credit: adapter.CREDIT, creditUrl: adapter.LINK, ...adapter.LICENCE});
 }
