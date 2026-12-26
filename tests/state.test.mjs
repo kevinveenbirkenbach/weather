@@ -11,7 +11,7 @@ const ENTRY = new URL("weather.mjs", LIBRARY).href;
 const SOURCE = "https://weather.example.org";
 const BERLIN = {source: SOURCE, latitude: 52.52, longitude: 13.405, cookieDomain: "example.org", mode: "values"};
 const PROPERTY_NAMES = ["--weather-cloud", "--weather-rain", "--weather-snow", "--weather-wind-speed", "--weather-wind-direction", "--weather-fog"];
-const STATE_KEYS = ["cell", "cloud", "condition", "credit", "fog", "provider", "rain", "snow", "temperature", "thunder", "updated", "wind"];
+const STATE_KEYS = ["cell", "cloud", "condition", "credit", "creditUrl", "fog", "licence", "licenceUrl", "provider", "rain", "snow", "temperature", "thunder", "updated", "wind"];
 
 const meteo = (change = {}) => {
   const body = rainyNoon("open-meteo");

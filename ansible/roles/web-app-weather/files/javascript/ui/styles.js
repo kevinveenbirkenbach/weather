@@ -17,7 +17,10 @@ header .refresh { margin-inline-start: auto; }
 .row { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
 .credit { margin: 0 0 0.3rem; font-size: 0.72rem; opacity: 0.75; }
 .credit[hidden] { display: none; }
-.credit a { color: inherit; }
+.credit a, .credit-line a { color: inherit; }
+.credit-line { pointer-events: auto; position: fixed; inset: auto auto env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); margin: 0; padding: 0 0.5em;
+  border: 0; box-sizing: border-box; max-inline-size: 50vw; font: 12px/16px system-ui, sans-serif;
+  color: var(--cosmos-text, CanvasText); background: color-mix(in srgb, var(--cosmos-sky-top, Canvas) 20%, var(--base, Canvas)); }
 .hint { margin: 0; font-size: 0.78rem; opacity: 0.75; }
 button { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 2.4rem; padding: 0; border-radius: 0.7rem; cursor: pointer;
   color: inherit; background: color-mix(in srgb, currentColor 8%, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }

@@ -2,7 +2,6 @@
 import {ask} from "./ask.js";
 import {MINUTE} from "./math.js";
 import {cellOf, cosmosPlace, placeFrom} from "./place.js";
-import {creditLink} from "./providers/index.js";
 import {Drawing} from "./render/drawing.js";
 import {luminance} from "./render/legible.js";
 import {EMPTY, levelsOf} from "./render/levels.js";
@@ -11,6 +10,7 @@ import {SkyWatch, showsSky, skyElement} from "./sky/dock.js";
 import {Stage} from "./sky/stage.js";
 import {UNKNOWN, frozen, sameValues} from "./state.js";
 import {MODES, prefsCookie, readPrefs} from "./ui/cookie.js";
+import {creditLine, showCredit} from "./ui/credit.js";
 import {Base, cosmosSettings, emit, rootSheet, sheet, surfacesCleared} from "./ui/dom.js";
 import {HOTKEY, keysLabel} from "./ui/keys.js";
 import {Panel} from "./ui/panel.js";
@@ -21,7 +21,7 @@ import {CONDITION_LABELS, describe} from "./ui/words.js";
 export const REFRESH_MS = 15 * MINUTE;
 
 export class WeatherLayer extends Base {
-  static observedAttributes = ["latitude", "longitude", "source", "mode", "hotkey", "cookie-domain"];
+  static observedAttributes = ["latitude", "longitude", "source", "mode", "hotkey", "cookie-domain", "without-menu"];
   fallback = null;
   #root;
   #stage;
@@ -54,13 +54,18 @@ export class WeatherLayer extends Base {
     return this.getAttribute("hotkey") || HOTKEY;
   }
 
+  get menu() {
+    return !this.hasAttribute("without-menu");
+  }
+
   get framed() {
     return window.top !== window;
   }
 
   get mode() {
     const attribute = this.getAttribute("mode");
-    const wanted = readPrefs(document.cookie).mode || (MODES.includes(attribute) ? attribute : "full");
+    const chosen = this.menu ? readPrefs(document.cookie).mode : null;
+    const wanted = chosen || (MODES.includes(attribute) ? attribute : "full");
     return this.framed && wanted !== "off" ? "values" : wanted;
   }
 
@@ -69,7 +74,7 @@ export class WeatherLayer extends Base {
   }
 
   set settings(value) {
-    if (!MODES.includes(value?.mode)) {
+    if (!this.menu || !MODES.includes(value?.mode)) {
       return;
     }
     document.cookie = prefsCookie({...readPrefs(document.cookie), mode: value.mode}, this.getAttribute("cookie-domain"), location.protocol === "https:");
@@ -100,12 +105,18 @@ export class WeatherLayer extends Base {
   }
 
   attributeChangedCallback() {
+    if (!this.menu) {
+      this.close();
+    }
     if (this.isConnected) {
       this.refresh();
     }
   }
 
   open() {
+    if (!this.menu) {
+      return;
+    }
     if (!this.#panel) {
       this.#panel = new Panel({
         mode: (mode) => (this.settings = {mode}), refresh: () => this.refresh(), focus: () => this.mode,
@@ -210,10 +221,11 @@ export class WeatherLayer extends Base {
     this.dataset.scheme = luminance(readLook().text) >= 0.5 ? "dark" : "light";
     const cell = cellOf(this.#place());
     const away = this.#hang(cell?.latitude ?? 0);
-    const drawing = this.mode === "full" || this.mode === "still";
+    const drawing = (this.mode === "full" || this.mode === "still") && (this.menu || showsSky(cosmosSettings()));
     const covered = drawing && !this.#stage.raised && !surfacesCleared();
     this.toggleAttribute("data-covered", covered);
     this.#syncPanel(covered);
+    showCredit(this.#root, this.#state, !this.menu && drawing && !covered);
     if (!drawing || covered) {
       this.#drawing.clear();
       return;
@@ -240,6 +252,7 @@ export class WeatherLayer extends Base {
     this.#request?.abort();
     this.#request = null;
     this.#drawing.end();
+    showCredit(this.#root, UNKNOWN, false);
   }
 
   #syncPanel(covered) {
@@ -249,7 +262,7 @@ export class WeatherLayer extends Base {
     const state = this.#state;
     this.#panel.sync({
       mode: this.mode, condition: state.condition, label: CONDITION_LABELS[state.condition], note: describe(state, {mode: this.mode, covered}),
-      credit: state.credit, link: creditLink(state.provider), hint: `${keysLabel(this.hotkey)} opens and closes this panel.`,
+      credit: creditLine(state), hint: `${keysLabel(this.hotkey)} opens and closes this panel.`,
     });
   }
 

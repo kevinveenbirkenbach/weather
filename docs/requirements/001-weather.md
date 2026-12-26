@@ -100,22 +100,27 @@ proposals the operator may revise:
     public-domain Natural Earth border. `WEATHER_PROVIDER` pins one
     provider for every cell. Open-Meteo's keyless endpoint is for
     non-commercial use; a deployment sets `WEATHER_API_KEY` to use the
-    commercial endpoint, or pins another provider. Rejected: deciding by
+    commercial endpoint, or pins another provider. The operator's own
+    installations pin `brightsky` (operator pick 2026-12-26, card
+    ba7dc29f0cc61df3). Rejected: deciding by
     the visitor's address or language, which says nothing sure about the
     place; a bounding box, which also holds cells of the neighbours.
 13. **State**: `condition` (`clear`, `cloudy`, `fog`, `rain`, `snow`,
     `thunderstorm`, `unknown`), `cloud` (0 to 1), `rain` (mm/h), `snow`
     (cm/h), `wind` (`speed` and `gust` in m/s, `direction` in degrees the
     wind comes from), `fog` (0 to 1), `thunder` (true or false),
-    `temperature` (°C), `updated` (ISO instant), `cell`, `provider` and
-    `credit`. Rejected: a forecast, which no consumer needs yet.
+    `temperature` (°C), `updated` (ISO instant), `cell`, `provider`,
+    `credit`, `creditUrl`, `licence` and `licenceUrl`. Rejected: a forecast, which no consumer needs yet.
 14. **Refresh**: the cache keeps an answer 15 minutes and serves the stale
     one while the provider fails or is being asked; the library asks again
     every 15 minutes while the document is visible and never while it is
     hidden.
 15. **Credit**: the standalone page and the settings panel show the
-    provider's credit line; `window.weather.state.credit` carries it for
-    pages that draw the weather themselves.
+    provider's credit line with a link to the licence of the data;
+    `window.weather.state.credit` carries it for pages that draw the
+    weather themselves. Without a menu the library fills every element
+    with `data-weather-credit`, and where a page offers none it draws
+    one small line at the lower left edge while weather is drawn.
 16. **Controls**: no floating element. `Alt+Shift+W` opens and closes the
     weather panel, any `[data-weather-open]` element opens it, and
     `window.weather.open()`, `close()`, `toggle()`, `refresh()` and
@@ -201,8 +206,9 @@ flowchart TD
       required credit of Open-Meteo, DWD with Bright Sky, and
       OpenWeatherMap.
 - [ ] `kvb-check-legal` reports no finding for the three providers' terms.
-      Waits for: a run that can open the providers' terms pages
-      (2026-12-23: the cloud session's network refused them).
+      Read on 2026-12-26: the credit now links the source and the licence
+      and says that the data is adapted. Waits for: the OpenWeather logo,
+      which OpenWeather asks for and the library does not show.
 - [x] `ansible/roles/web-app-weather/` is the role: `README.md`,
       `meta/main.yml`, `meta/info.yml`, `meta/services.yml`,
       `meta/domains.yml`, `meta/license.yml`, `vars/main.yml` with
@@ -312,6 +318,14 @@ flowchart TD
       contenteditable; `hotkey` replaces it; a click on any
       `[data-weather-open]` element opens it; `window.weather.open()`,
       `close()`, `toggle()`, `refresh()` and `settings` work.
+- [x] With `without-menu` (`"menu": false` in `data-weather`) the key,
+      `[data-weather-open]`, `open()` and `toggle()` open no panel, an
+      open panel closes, and the cookie `weather` is neither read nor
+      written; beside cosmos nothing is drawn while cosmos shows no sky
+      (`tests/layer/menu.test.mjs`).
+- [x] Without a menu one line names the source and the licence while
+      weather is drawn; an element with `data-weather-credit` takes the
+      credit in its place (`tests/layer/credit.test.mjs`).
 - [x] The panel is a popover built on its first opening; every control is
       an icon button with `title` and `aria-label`, reachable by Tab; it
       shows the provider's credit.

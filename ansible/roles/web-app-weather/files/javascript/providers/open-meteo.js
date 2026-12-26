@@ -4,6 +4,7 @@ import {centimetres, code, fog, metres, millimetres, speed, temperature} from ".
 
 export const CREDIT = "Weather data by Open-Meteo.com";
 export const LINK = "https://open-meteo.com/";
+export const LICENCE = {licence: "CC BY 4.0", licenceUrl: "https://creativecommons.org/licenses/by/4.0/"};
 
 export const CODES = {
   0: "clear", 1: "clear", 2: "cloudy", 3: "cloudy", 45: "fog", 48: "fog",

@@ -4,6 +4,7 @@ import {SNOW_CM_PER_MM, code, fog, speed} from "./units.js";
 
 export const CREDIT = "Source: Deutscher Wetterdienst, via Bright Sky";
 export const LINK = "https://brightsky.dev/";
+export const LICENCE = {licence: "CC BY 4.0", licenceUrl: "https://creativecommons.org/licenses/by/4.0/"};
 
 export const CODES = {
   "clear-day": "clear", "clear-night": "clear", "partly-cloudy-day": "cloudy", "partly-cloudy-night": "cloudy", cloudy: "cloudy",

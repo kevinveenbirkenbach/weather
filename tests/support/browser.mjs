@@ -3,15 +3,15 @@ import {FakeObserver, clock, network, registry, styles, tell} from "./platform.m
 
 let page = null;
 
-const SELECTOR = /^([a-z][a-z0-9-]*)?(?:\[([a-z-]+)\])?$/;
+const SELECTOR = /^([a-z][a-z0-9-]*)?(?:\.([a-z-]+))?(?:\[([a-z-]+)\])?$/;
 
 function matchesSelector(node, selector) {
   const match = SELECTOR.exec(selector);
   if (!match) {
     return node.localName === selector;
   }
-  const [, tag, attribute] = match;
-  return (!tag || node.localName === tag) && (!attribute || node.hasAttribute(attribute));
+  const [, tag, name, attribute] = match;
+  return (!tag || node.localName === tag) && (!name || (node.getAttribute("class") ?? "").split(" ").includes(name)) && (!attribute || node.hasAttribute(attribute));
 }
 
 function each(node, visit, shadow) {
