@@ -8,6 +8,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     const line = page.locator("weather-layer .credit-line");
     await expect(line).toHaveCount(0);
     await page.evaluate(() => {
+      document.querySelector("[data-weather-credit]").remove();
       const layer = document.querySelector("weather-layer");
       layer.setAttribute("mode", "still");
       layer.setAttribute("without-menu", "");
