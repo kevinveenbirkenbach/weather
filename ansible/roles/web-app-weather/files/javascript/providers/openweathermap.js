@@ -4,6 +4,7 @@ import {SNOW_CM_PER_MM, code, fog} from "./units.js";
 
 export const CREDIT = "Weather data provided by OpenWeather";
 export const LINK = "https://openweathermap.org/";
+export const LICENCE = {licence: "ODbL 1.0", licenceUrl: "https://opendatacommons.org/licenses/odbl/1-0/"};
 
 const group = (condition, ids) => ids.map((id) => [id, condition]);
 

@@ -25,6 +25,9 @@ export function layerAttributes(config) {
   if (typeof config.hotkey === "string" && config.hotkey) {
     attributes.hotkey = config.hotkey;
   }
+  if (config.menu === false) {
+    attributes["without-menu"] = "";
+  }
   if (MODES.includes(config.mode)) {
     attributes.mode = config.mode;
   }

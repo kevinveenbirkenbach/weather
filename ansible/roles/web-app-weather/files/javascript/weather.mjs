@@ -77,7 +77,7 @@ function wire() {
   };
   document.addEventListener("keydown", (event) => {
     const layer = layerElement();
-    if (!layer || event.repeat) {
+    if (!layer?.menu || event.repeat) {
       return;
     }
     if (event.key === "Escape" && layer.settings.open) {
@@ -90,7 +90,7 @@ function wire() {
     }
   });
   document.addEventListener("click", (event) => {
-    if (event.composedPath().some((node) => typeof node?.hasAttribute === "function" && node.hasAttribute("data-weather-open"))) {
+    if (layerElement()?.menu !== false && event.composedPath().some((node) => typeof node?.hasAttribute === "function" && node.hasAttribute("data-weather-open"))) {
       event.preventDefault();
       globalThis.weather.open();
     }

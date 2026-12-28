@@ -5,7 +5,7 @@ export const CONDITIONS = ["clear", "cloudy", "fog", "rain", "snow", "thundersto
 
 export const UNKNOWN = frozen({
   condition: "unknown", cloud: 0, rain: 0, snow: 0, wind: {speed: 0, gust: 0, direction: 0}, fog: 0, thunder: false,
-  temperature: null, updated: null, cell: null, provider: null, credit: null,
+  temperature: null, updated: null, cell: null, provider: null, credit: null, creditUrl: null, licence: null, licenceUrl: null,
 });
 
 const share = (value) => (finite(value) ? round(clamp(Number(value), 0, 1), 2) : 0);
@@ -31,6 +31,9 @@ export function settle(raw) {
     cell: raw.cell ?? null,
     provider: raw.provider ?? null,
     credit: raw.credit ?? null,
+    creditUrl: raw.creditUrl ?? null,
+    licence: raw.licence ?? null,
+    licenceUrl: raw.licenceUrl ?? null,
   };
 }
 

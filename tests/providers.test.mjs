@@ -71,6 +71,10 @@ test("the three providers' answers for one rainy noon in Berlin map to one condi
     assert.equal(state.provider, PROVIDERS[index]);
     assert.equal(typeof state.credit, "string");
     assert.ok(state.credit.length > 0);
+    for (const url of [state.creditUrl, state.licenceUrl]) {
+      assert.equal(new URL(url).protocol, "https:");
+    }
+    assert.ok(state.licence.length > 0);
   }
 });
 

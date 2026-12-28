@@ -18,12 +18,13 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
   - `cookieDomain`: the parent domain all apps share, so a mode chosen once holds everywhere; without it the mode holds for this host only.
   - `hotkey`: replaces `alt+shift+w`, for example `ctrl+alt+w`.
   - `mode`: the app's default mode (`full`, `still`, `values`, `off`); the visitor's choice wins.
+  - `menu`: `false` takes the weather menu away (see Menus), so every visitor sees the app's `mode`.
 
 ## Element
 
 | Element | Attributes |
 | --- | --- |
-| `<weather-layer>` | `latitude`, `longitude` (pin the place), `source`, `mode` (`full`, `still`, `values`, `off`; the visitor's choice wins), `hotkey`, `cookie-domain` |
+| `<weather-layer>` | `latitude`, `longitude` (pin the place), `source`, `mode` (`full`, `still`, `values`, `off`; the visitor's choice wins), `hotkey`, `cookie-domain`, `without-menu` |
 
 `<weather-layer>` is a fixed layer at `z-index: -1`; mounted after `<cosmos-sky>` it paints above the sky and below the page and never takes the pointer. When `<cosmos-sky>` offers its slots, the pictures go in there instead (see Picture). It sets `data-covered` on itself while the page keeps its own background (see below), `data-mode` with the mode in force and `data-scheme` after the cosmos text color.
 
@@ -60,6 +61,9 @@ The library asks the weather domain at most once in 15 minutes per cell while th
 | `cell` | The grid cell, for example `52.5/13.4`, or `null` |
 | `provider` | `open-meteo`, `brightsky`, `openweathermap` or `null` |
 | `credit` | The provider's credit line, or `null`; a page that draws the weather itself shows it |
+| `creditUrl` | The address the credit line links to, or `null` |
+| `licence` | The licence of the data, `CC BY 4.0` or `ODbL 1.0`, or `null` |
+| `licenceUrl` | The address of the licence text, or `null` |
 
 ## Properties
 
@@ -104,6 +108,8 @@ As for cosmos, the layer draws only while both `html` and `body` have a transpar
 - `window.weather.open()`, `close()`, `toggle()`, `refresh()`; `window.weather.settings` reads `{mode, open}` and takes `{mode}`; `window.weather.state` reads the state.
 - `weather:open`, `weather:close` and `weather:change` fire on `document`; `weather:change` fires when a state value or the mode changes, not when a refresh brings the same values, and carries the state as `detail`.
 - The panel is a popover built on its first opening: the condition icon, temperature and wind, the four modes as icon buttons, a refresh button and the provider's credit.
+
+With `without-menu` on the element, or `"menu": false` in `data-weather`, the page has no weather menu: the key and `data-weather-open` do nothing, `open()` and `toggle()` open no panel, and a mode is neither read from the cookie nor written into it. Beside cosmos the switch of the sky then rules the weather as well: in the cosmos modes `colors` and `off` nothing is drawn. A page without cosmos needs a control of its own that sets `mode`, so that a visitor can stop the motion. While weather is drawn, the library then names the source and the licence of the data itself, in one small line at the lower left edge. A page that has a better place, such as its footer, offers an empty element with `data-weather-credit`; the library fills every such element, with or without a menu, and draws no line. OpenWeather also asks for its logo beside the credit; the library ships no logo.
 
 ## Privacy
 

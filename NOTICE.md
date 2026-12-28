@@ -11,7 +11,7 @@ answered.
 
 ## Weather providers
 
-Terms to be checked by kvb-check-legal before release.
+Terms read on 2026-12-26.
 
 ### Open-Meteo
 
@@ -21,9 +21,10 @@ Terms to be checked by kvb-check-legal before release.
   non-commercial use, a commercial deployment sets `WEATHER_API_KEY` for the
   customer endpoint or pins another provider.
 - **Data licence**: Creative Commons Attribution 4.0 (CC BY 4.0),
-  <https://open-meteo.com/en/license>
+  <https://open-meteo.com/en/licence>
 - **Required credit**: "Weather data by Open-Meteo.com", linked to
-  <https://open-meteo.com/>
+  <https://open-meteo.com/>, beside every place that shows the data, with a
+  link to the licence and a word on changes
 - **Recorded for the tests**:
   `ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/open-meteo.json`,
   fetched at 2026-12-11T23:55:44Z and kept unchanged; the tests set the
@@ -36,8 +37,10 @@ Terms to be checked by kvb-check-legal before release.
 - **URL**: <https://brightsky.dev/>; Bright Sky's own code is MIT.
 - **Data source**: Deutscher Wetterdienst (DWD) Open Data,
   <https://opendata.dwd.de/>
-- **Terms**: DWD copyright and terms of use,
-  <https://www.dwd.de/EN/service/copyright/copyright_node.html>
+- **Terms**: Bright Sky is free to use for all purposes; the DWD's terms
+  apply to the data,
+  <https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html>
+- **Data licence**: Creative Commons Attribution 4.0 (CC BY 4.0)
 - **Required credit**: the DWD as source ("Source: Deutscher Wetterdienst");
   the library shows "Source: Deutscher Wetterdienst, via Bright Sky", linked
   to <https://brightsky.dev/>
@@ -52,11 +55,12 @@ Terms to be checked by kvb-check-legal before release.
 - **URL**: <https://openweathermap.org/>
 - **Terms**: <https://openweathermap.org/terms> and the OpenWeather terms and
   conditions of sale
-- **Data licence**: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA
-  4.0) for the data, ODbL for the database, as OpenWeather states on
-  <https://openweathermap.org/full-price>
+- **Data licence**: Open Database License (ODbL) for every plan but
+  Enterprise, as OpenWeather states on <https://openweathermap.org/faq>
 - **Required credit**: "Weather data provided by OpenWeather", linked to
-  <https://openweathermap.org/>
+  <https://openweathermap.org/>, and the OpenWeather logo, in a visible part
+  of the application; this repository ships no logo, so a deployment that
+  pins this provider adds it
 - **Nothing recorded**: `openweathermap.json` in the same folder is written
   from the documentation and holds made-up values.
 
