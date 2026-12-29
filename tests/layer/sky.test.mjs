@@ -359,7 +359,7 @@ test("while the visitor turns the sky the weather follows each told view once an
   assert.equal(canvas.frames.length - frames, 60);
   await pass(t, 1000);
   const after = canvas.frames.length - frames - 60;
-  assert.ok(after > 0 && after <= 10, `${after} frames in the second after the turn`);
+  assert.ok(after > 0 && after <= 25, `${after} frames in the second after the turn`);
 });
 
 test("a hand that trembles costs no frame, a slow turn is followed, and an explored sky is followed exactly", async (t) => {

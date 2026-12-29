@@ -79,7 +79,6 @@ export class WeatherLayer extends Base {
     }
     document.cookie = prefsCookie({...readPrefs(document.cookie), mode: value.mode}, this.getAttribute("cookie-domain"), location.protocol === "https:");
     this.refresh();
-    emit("change", this.#state);
   }
 
   connectedCallback() {
@@ -145,6 +144,8 @@ export class WeatherLayer extends Base {
       return;
     }
     const mode = this.mode;
+    const turned = this.dataset.mode !== undefined && this.dataset.mode !== mode;
+    const before = this.#state;
     this.dataset.mode = mode;
     document.documentElement.setAttribute("data-weather-mode", mode);
     if (mode === "off") {
@@ -154,10 +155,13 @@ export class WeatherLayer extends Base {
       rootSheet().replaceSync("");
       document.documentElement.removeAttribute("data-weather-condition");
       this.#syncPanel(this.hasAttribute("data-covered"));
-      return;
+    } else {
+      this.#ask();
+      this.#show();
     }
-    this.#ask();
-    this.#show();
+    if (turned && sameValues(before, this.#state)) {
+      emit("change", this.#state);
+    }
   }
 
   #place() {
@@ -225,7 +229,7 @@ export class WeatherLayer extends Base {
     const covered = drawing && !this.#stage.raised && !surfacesCleared();
     this.toggleAttribute("data-covered", covered);
     this.#syncPanel(covered);
-    showCredit(this.#root, this.#state, !this.menu && drawing && !covered);
+    showCredit(this.#root, this.#state, !this.menu && drawing && !covered && !away);
     if (!drawing || covered) {
       this.#drawing.clear();
       return;

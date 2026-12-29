@@ -6,12 +6,12 @@ export const PUFFS = scatter(11, 14, ["x", "y", "size"]);
 export const CLOUD_PX_PER_M = 0.4;
 const LOBES = [[0, 0, 1, 1], [-0.55, 0.15, 0.6, 0.75], [0.55, 0.12, 0.65, 0.8]];
 
-export function clouds(brush, level, {width, height}, {shift}) {
+export function clouds(brush, level, {width, height}, {glided}) {
   if (level <= 0) {
     return;
   }
   const margin = width * 0.25;
-  const offset = (shift * CLOUD_PX_PER_M * width) / 1000;
+  const offset = (glided * CLOUD_PX_PER_M * width) / 1000;
   for (let index = 0; index < PUFFS.length; index += 1) {
     const puff = PUFFS[index];
     const weight = clamp(level * PUFFS.length - index, 0, 1);

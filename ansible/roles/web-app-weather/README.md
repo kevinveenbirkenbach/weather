@@ -16,7 +16,7 @@ The contract for apps and pages that embed the library is [Embedding.md](https:/
 - **Provider by place:** without `WEATHER_PROVIDER` a cell that lies entirely inside Germany, untouched by its border, goes to DWD through Bright Sky and every other cell to Open-Meteo; the list of German cells is generated from the public-domain Natural Earth border by `tools/cells.mjs` of the repository. `WEATHER_PROVIDER` pins `open-meteo`, `brightsky` or `openweathermap` for every cell; an unknown name, or `openweathermap` without `WEATHER_API_KEY`, stops the deploy with a message naming the cause.
 - **Private:** providers see the server and a grid cell only; their requests carry `WEATHER_USER_AGENT` and no cookie, authorization, referrer or forwarded client address. `WEATHER_API_KEY` lives in the front proxy's configuration only.
 - **Inert answers:** provider bytes reach a browser only in a whole `200` answer (a `Range` request gets the whole answer, `HEAD` the headers), as `application/json` with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`, and with no other header of the provider. Without a stored answer every other provider status, redirect or error body becomes the role's own `502` with its own JSON body, or `429` when the miss is refused behind the cache or the provider answers 429.
-- **No place in a log over HTTPS:** the weather vhost writes no access log, the standalone page included, and logs errors only at `emerg` level, so no log line of the weather vhost pairs a client address with a cell. A plain-HTTP request is the exception: the platform's port-80 redirect server logs its address and path before it redirects.
+- **No place in a log over HTTPS:** the weather vhost writes no access log, the standalone page included, and logs errors only at `emerg` level, so no log line of the weather vhost pairs a client address with a cell. A plain-HTTP request is the exception on an older core: its port-80 redirect server logs address and path before it redirects. The `http.conf.j2` of a current core has `access_log off`.
 - **Own origins only:** a request whose `Origin` matches `WEATHER_CORS_ORIGIN_PATTERN` gets the CORS grant with `X-Weather-Provider` exposed, cross-site or not; a foreign origin gets 403; a request without `Origin` is answered unless the browser marks it `Sec-Fetch-Site: cross-site`, as an image or script tag on a foreign page does.
 - **Bounded provider use:** a client is one IPv4 address or one IPv6 /56. Above `WEATHER_RATE` requests a minute and a burst of `WEATHER_BURST` a client gets 429 in front of the cache, so cache hits cost no provider request. Every miss passes a loopback hop of the same front proxy on its registered local port (`services.weather.ports.local.weather`). The hop first allows each client `WEATHER_MISS_RATE` misses a minute with a burst of `WEATHER_MISS_BURST`, keyed by a header the front proxy sets itself, then each provider `WEATHER_QUOTAS` requests a minute. A refused miss answers the cell's stored answer, or 429 when there is none, and cached cells keep answering. With the defaults one client can take 2 of Open-Meteo's 6 requests a minute, a third, after a first burst of 3; three or more clients at their full share, or whoever holds many addresses, can still exhaust the quota, and then every new cell waits. A request that reaches the hop without that header comes from a local process; it has no client share and only the provider quota limits it.
 - **Versioned library:** every import of the published library carries `?v=` and the content hash of the whole library, so a cached old module never meets a new one.
@@ -24,7 +24,7 @@ The contract for apps and pages that embed the library is [Embedding.md](https:/
 
 ## Inventory
 
-The role keeps its normal name as a custom role: a host joins the inventory group `web-app-weather`, and `make roles-pull` of core places it under `roles/web-app-weather` at the pinned tag and commit, from core's custom roles manifest or from this inventory pin, which overrides it. The repository has no release tag yet; cutting the first one is the operator's step, and its name replaces `<release tag>`.
+The role keeps its normal name as a custom role: a host joins the inventory group `web-app-weather`, and `make roles-pull` of core places it under `roles/web-app-weather` at the tag of this inventory pin. Once core lists the role in `meta/official_roles.yml`, that entry holds the pin and both keys below have to go: on a listed name they stop the pull. The repository has no release tag yet; cutting the first one is the operator's step, and its name replaces `<release tag>`.
 
 ```yaml
 applications:
@@ -43,7 +43,7 @@ applications:
 | Variable | Default |
 | --- | --- |
 | `WEATHER_PROVIDER` | empty: Bright Sky for German cells, Open-Meteo for every other cell |
-| `WEATHER_API_KEY` | empty; an inventory secret, required by `openweathermap`, switches Open-Meteo to its commercial endpoint |
+| `WEATHER_API_KEY` | empty; an inventory secret, required by `openweathermap` (a key of OpenWeather's Enterprise plan is not supported), switches Open-Meteo to its commercial endpoint |
 | `WEATHER_USER_AGENT` | names the cache, its repository and the primary domain |
 | `WEATHER_CORS_ORIGIN_PATTERN` | `https://` plus the primary domain or one of its subdomains |
 | `WEATHER_UPSTREAM_CA` | the front proxy image's public CA bundle |
@@ -54,7 +54,7 @@ applications:
 | `WEATHER_QUOTAS` | provider requests a minute per provider and front proxy instance, cache misses only: 6 for `open-meteo` and `brightsky`, 20 for `openweathermap`, below each documented free quota |
 | `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` | empty; the standalone page's default place |
 
-Open-Meteo's keyless endpoint is for non-commercial use; a commercial deployment sets `WEATHER_API_KEY` or pins another provider. OpenWeather asks for its logo beside the credit line; a deployment that pins it adds the logo to its pages. The shared cache evicts a cell nobody asked for during 14 days, the inactive limit of the front proxy's cache zone. With the design service on, core loads the cosmos sky into the standalone page; the weather draws into its slots, or in front of it when that cosmos has none.
+Open-Meteo's keyless endpoint is for non-commercial use; a commercial deployment sets `WEATHER_API_KEY` or pins another provider. OpenWeather asks for its logo beside the credit line. The role and the library show none, and a deployment that pins it can add the logo on its own pages only, not to the panel or the standalone page, see [NOTICE.md](../../../NOTICE.md). The shared cache evicts a cell nobody asked for during 14 days, the inactive limit of the front proxy's cache zone. With the design service on, core loads the cosmos sky into the standalone page; the weather draws into its slots, or in front of it when that cosmos has none.
 
 ## Limits
 
@@ -66,7 +66,6 @@ Open-Meteo's keyless endpoint is for non-commercial use; a commercial deployment
 - The cache key carries no version: the role was never deployed, so no cached answer without the fetch stamp exists.
 - Onion origins and origins on other domains of the deployment do not match the default `WEATHER_CORS_ORIGIN_PATTERN` and get 403.
 - The vhost logs errors only at `emerg` level, so a failing provider, a refused key or a missing file of the page leaves no trace in the front proxy's log; the stale answer and `X-Cache-Status` are the only signs. This is deliberate: no log line pairs a client with a place.
-- Core can place the role only once it accepts a custom role under its normal, unprefixed name.
 
 ## Further resources
 

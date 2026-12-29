@@ -12,7 +12,7 @@ const COLOR = /^rgb\((\d+) \d+ \d+ \/ ([\d.e-]+)\)$/;
 
 let sprites = null;
 
-function stamps() {
+export function stamps() {
   if (!sprites) {
     install({});
     sprites = spritesOf(COLORS);
@@ -21,7 +21,7 @@ function stamps() {
 }
 
 export const viewAt = (change = {}) => ({azimuth: 180, altitude: 0, fov: 180, horizon: 0.86, ...change});
-export const momentAt = (change = {}) => ({t: 1796817600, shift: 0, east: 0, north: 0, home: 180, share: 1, whole: true, ...change});
+export const momentAt = (change = {}) => ({t: 1796817600, shift: 0, glided: 0, east: 0, north: 0, home: 180, share: 1, whole: true, ...change});
 
 /**
  * Args:

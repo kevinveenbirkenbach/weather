@@ -110,13 +110,16 @@ proposals the operator may revise:
     (cm/h), `wind` (`speed` and `gust` in m/s, `direction` in degrees the
     wind comes from), `fog` (0 to 1), `thunder` (true or false),
     `temperature` (°C), `updated` (ISO instant), `cell`, `provider`,
-    `credit`, `creditUrl`, `licence` and `licenceUrl`. Rejected: a forecast, which no consumer needs yet.
+    `credit`, `creditUrl`, `licence` and `licenceUrl`, the names the
+    credits of cosmos read. Rejected: a forecast, which no consumer needs
+    yet.
 14. **Refresh**: the cache keeps an answer 15 minutes and serves the stale
     one while the provider fails or is being asked; the library asks again
     every 15 minutes while the document is visible and never while it is
     hidden.
 15. **Credit**: the standalone page and the settings panel show the
-    provider's credit line with a link to the licence of the data;
+    provider's credit line with a link to the licence of the data and say
+    that it was adapted, because CC BY 4.0 asks for both;
     `window.weather.state.credit` carries it for pages that draw the
     weather themselves. Without a menu the library fills every element
     with `data-weather-credit`, and where a page offers none it draws
@@ -129,10 +132,14 @@ proposals the operator may revise:
     domain. Rejected for v1: the weather switches inside the cosmos panel,
     which needs a panel slot in cosmos first (follow-up requirement in
     cosmos).
-17. **Rendering**: Canvas2D at device-pixel ratio 1; at most 10 frames a
-    second while rain or snow falls, at most one repaint a second for
-    drifting clouds and fog, none while the document is hidden; inside a
-    frame only `values` runs. A page whose `html` or `body` keeps a
+17. **Rendering**: Canvas2D at device-pixel ratio 1; at most 25 frames a
+    second, none while the document is hidden; inside a frame only
+    `values` runs. Amended (owner 2026-12-28): clouds and fog glide
+    instead of one step a second. Over a sky with slots they are painted
+    once a second, one second ahead, and the frames between blend from
+    one picture to the next. The clouds follow the direction of the wind;
+    their speed grows with it, but stays calm: `v / (1 + v / 20)` for a
+    wind of `v` m/s. Rain and snow fall with the true wind. A page whose `html` or `body` keeps a
     background is covered, as for cosmos: the layer draws nothing and
     keeps the values. Amended (owner 2026-12-23): over a sky with slots
     none for a clear sky either, even with a few percent of cloud; only
@@ -159,6 +166,12 @@ proposals the operator may revise:
     condition, temperature, wind and credit, and publishes the same
     library into the CDN tree for every designed app, with `?v=` and the
     content hash on every import (cosmos decision 10).
+
+22. **No OpenWeather Enterprise** (proposal 2026-12-26): a key of that plan
+    is not supported. Its data comes under a separate commercial licence, and
+    neither the answer nor the key tells the library the plan, so it would
+    name the ODbL. Rejected: a licence a deployment types in, a new setting
+    for a plan no known installation has.
 
 ## Approach
 
@@ -206,9 +219,17 @@ flowchart TD
       required credit of Open-Meteo, DWD with Bright Sky, and
       OpenWeatherMap.
 - [ ] `kvb-check-legal` reports no finding for the three providers' terms.
-      Read on 2026-12-26: the credit now links the source and the licence
-      and says that the data is adapted. Waits for: the OpenWeather logo,
-      which OpenWeather asks for and the library does not show.
+      Checked on 2026-12-28 with the terms pages open: none for Open-Meteo
+      and none for DWD with Bright Sky. Waits for: the OpenWeather logo,
+      which OpenWeather's FAQ asks for and the library does not show. Its
+      guide names no logo, but asks to follow OpenWeather's branding
+      requirements; whether a credit of text alone suffices is open
+      (`NOTICE.md`).
+- [x] The panel and the standalone page link the provider and the licence
+      of its data and say that the data was adapted; the state carries
+      both addresses and the name of the licence
+      (`tests/providers.test.mjs`, `tests/layer/layer.test.mjs`,
+      `test-page.js` of the role).
 - [x] `ansible/roles/web-app-weather/` is the role: `README.md`,
       `meta/main.yml`, `meta/info.yml`, `meta/services.yml`,
       `meta/domains.yml`, `meta/license.yml`, `vars/main.yml` with
@@ -231,6 +252,10 @@ flowchart TD
       exactly one `<weather-layer>` into `<body>`, after `<cosmos-sky>`
       when that exists, and mounts it again after a page replaces its
       body.
+- [x] The layer mounted again keeps the `mode` attribute of the one before,
+      as a page set it or took it away (`tests/layer/menu.test.mjs`:
+      "without a menu the mode a page set on the layer stays when the page
+      replaces its body", `tests/e2e/specs/sky-credit.spec.js`).
 - [ ] The recorded answer of each of the three providers for the same
       instant and place maps to the same `condition`, and to `cloud`,
       `rain`, `snow`, `wind`, `fog`, `thunder` and `temperature` within
@@ -250,6 +275,11 @@ flowchart TD
 - [x] `window.weather.state` returns the state of decision 13;
       `weather:change` fires on `document` when a value changes and not
       when a refresh brings the same values.
+- [x] `weather:change` also fires, once, when the mode in force changes and
+      the values stay, whether `settings`, the `mode` attribute or the switch
+      to `off` changed it; the same mode again fires nothing
+      (`tests/layer/menu.test.mjs`: "weather:change fires once when the mode
+      in force changes, ...").
 - [x] `--weather-cloud`, `--weather-rain`, `--weather-snow`,
       `--weather-wind-speed`, `--weather-wind-direction` and
       `--weather-fog` are set on `:root` and registered with `@property`;
@@ -271,9 +301,16 @@ flowchart TD
       `clear` (pixel comparison on a fixed state at noon and at night).
 - [x] Clouds, rain and snow drift in the direction the wind blows to; a
       wind from the west moves them to the east.
-- [x] With rain or snow the canvas repaints at most 10 times a second,
-      with only clouds or fog at most once a second, with `clear` not at
-      all between refreshes, and never while the document is hidden.
+- [x] With rain, snow, clouds or fog the canvas repaints at most 25 times
+      a second, with `clear` not at all between refreshes, and never while
+      the document is hidden.
+- [x] Over a sky with slots the clouds take no step a visitor could see:
+      from frame to frame the mix of the two pictures moves on by one
+      frame's share, and a picture that leaves is the one that was blended
+      in (`tests/render/glide.test.mjs`).
+- [x] A stronger wind always moves the clouds faster, in the direction the
+      wind blows to, and never faster than 20 m/s would
+      (`tests/render/glide.test.mjs`).
 - [x] In no sequence of frames does the mean luminance of the canvas
       change by more than 10 % within one second, a thunderstorm
       included.
@@ -326,6 +363,9 @@ flowchart TD
 - [x] Without a menu one line names the source and the licence while
       weather is drawn; an element with `data-weather-credit` takes the
       credit in its place (`tests/layer/credit.test.mjs`).
+- [x] The line goes while the visitor explores a sky without a valid `view`,
+      with or without slots, and returns with the weather
+      (`tests/layer/credit.test.mjs`, `tests/e2e/specs/sky-credit.spec.js`).
 - [x] The panel is a popover built on its first opening; every control is
       an icon button with `title` and `aria-label`, reachable by Tab; it
       shows the provider's credit.
@@ -342,7 +382,9 @@ flowchart TD
 
 - [ ] An inventory group `web-app-weather` with `custom: true` and its
       pinned source makes core's `make roles-pull` place the role; every
-      core role lint passes on it. Waits for: core.
+      core role lint passes on it. Waits for: the first release tag here
+      and a port band for the weather in core. An entry in core's
+      `meta/official_roles.yml` takes the place of both keys.
 - [x] `GET https://weather.<DOMAIN_PRIMARY>/current/52.5/13.4.json`
       answers 200 with the provider's JSON and the header
       `X-Weather-Provider`; the second request answers
@@ -369,8 +411,11 @@ flowchart TD
       answer for the cell (`tests/e2e/cache/promises/stale.spec.mjs`).
 - [x] A request from an origin outside `WEATHER_CORS_ORIGIN_PATTERN` gets
       403; a client above the rate limit gets 429.
-- [ ] No access log line holds a `/current/` path. Waits for: a deployed
-      cache server.
+- [ ] No access log line holds a `/current/` path. Partly done: over
+      HTTPS `tests/e2e/cache/promises/log.spec.mjs` proves it against the
+      role rendered into the web server of core. Waits for: a newer core
+      in `ci.yml`, whose redirect server on port 80 writes no access log,
+      and a visit over plain HTTP in that spec.
 - [ ] A deploy publishes the library into
       `lookup('cdn', 'web-app-weather').role.release` with `?v=` and the
       library's content hash on every import;

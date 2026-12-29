@@ -36,9 +36,13 @@ export class AirBrush extends Brush {
     }
   }
 
-  lay(picture) {
-    this.context.globalAlpha = 1;
-    this.context.drawImage(picture, 0, 0);
+  blend(first, second, share) {
+    this.context.globalAlpha = 1 - share;
+    this.context.drawImage(first, 0, 0);
+    this.context.globalCompositeOperation = "lighter";
+    this.context.globalAlpha = share;
+    this.context.drawImage(second, 0, 0);
+    this.context.globalCompositeOperation = "source-over";
   }
 
   begin() {

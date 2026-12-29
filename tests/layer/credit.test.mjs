@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {FakeNode, open, pass} from "../support/browser.mjs";
 import {answer} from "../support/replies.mjs";
 import {rainyNoon} from "../support/berlin.mjs";
-import {skyNode} from "../support/sky.mjs";
+import {REST, skyNode} from "../support/sky.mjs";
 
 const ENTRY = new URL("../../ansible/roles/web-app-weather/files/javascript/weather.mjs", import.meta.url).href;
 const BERLIN = {source: "https://weather.example.org", latitude: 52.52, longitude: 13.405, mode: "full"};
@@ -28,8 +28,8 @@ async function start(t, config) {
   return page;
 }
 
-async function tell(t, page, mode) {
-  globalThis.cosmos.settings.mode = mode;
+async function tell(t, page, mode, explore = false) {
+  Object.assign(globalThis.cosmos.settings, {mode, explore});
   page.document.dispatchEvent(new Event("cosmos:change"));
   await pass(t, 1000);
 }
@@ -65,4 +65,33 @@ test("with a menu no line stands on the page, and an offered element is filled t
   const place = offer(page);
   await tell(t, page, "full");
   assert.deepEqual(linksIn(place), wanted());
+});
+
+test("without a menu the line goes while the visitor explores a sky that gives no view, and returns with the view", async (t) => {
+  const page = await start(t, {menu: false});
+  const sky = page.document.querySelector("cosmos-sky");
+  const turn = async (view) => {
+    sky.view = view;
+    page.document.dispatchEvent(new Event("cosmos:view"));
+    await pass(t, 1000);
+  };
+  await tell(t, page, "full", true);
+  assert.equal(lines(page).length, 1, "explored with a view, the weather stays");
+  await turn(null);
+  assert.equal(lines(page).length, 0, "the view is gone");
+  await turn(REST);
+  assert.equal(lines(page).length, 1, "the view is back");
+  await turn({...REST, fov: 0});
+  assert.equal(lines(page).length, 0, "a view that is none");
+  await tell(t, page, "full", false);
+  assert.equal(lines(page).length, 1, "the page is back");
+});
+
+test("without a menu the line goes while the visitor explores a sky without slots, which hides the weather", async (t) => {
+  const page = await start(t, {menu: false});
+  delete page.document.querySelector("cosmos-sky").slots;
+  await tell(t, page, "full", true);
+  assert.equal(lines(page).length, 0);
+  await tell(t, page, "full", false);
+  assert.equal(lines(page).length, 1);
 });
