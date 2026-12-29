@@ -15,7 +15,6 @@ test("a malformed cell answers 404 and reaches no service, a sound one next to i
   for (const cell of MALFORMED) {
     const answer = await ask("roomy", `/current/${cell}`);
     assert.equal(answer.status, 404, cell);
-    assert.equal(answer.headers["x-cache-status"], undefined, cell);
     assert.equal(answer.headers["x-weather-provider"], undefined, cell);
   }
   assert.equal((await ask("roomy", "/current/-52.5/-13.4.json")).status, 200);

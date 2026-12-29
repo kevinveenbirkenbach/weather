@@ -34,8 +34,8 @@ const {
 test.describe("the cell cache", () => {
   test.describe.configure({ mode: "serial" });
 
-  test("a cell answers the provider's JSON as inert JSON with its provider and is a cache hit the second time", async ({ page }) => {
-    needsCacheServer("the cache hit and the inert headers come from the front proxy");
+  test("a cell answers the provider's JSON as inert JSON with its provider, and the same the second time without a word on the cache", async ({ page }) => {
+    needsCacheServer("the cache and the inert headers come from the front proxy");
     test.setTimeout(resolveTimeout(120_000));
     const first = await fetched(page, BERLIN);
     expect(first.status()).toBe(200);
@@ -46,7 +46,8 @@ test.describe("the cell cache", () => {
     expect(providerOf(first)).toBe(pinnedProvider || BY_PLACE[BERLIN]);
     const second = await ask(page, `/current/${BERLIN}.json`);
     expect(second.status()).toBe(200);
-    expect(second.headers()["x-cache-status"], "the second request is a cache hit").toBe("HIT");
+    expect(await second.text(), "the second request gets the same answer").toBe(await first.text());
+    expect(second.headers()["x-cache-status"], "no answer tells whether somebody asked for the cell before").toBeUndefined();
     expect(second.headers()["set-cookie"], "the cache passes no provider cookie").toBeUndefined();
   });
 
@@ -92,7 +93,6 @@ test.describe("the cell cache", () => {
     for (const path of MALFORMED) {
       const response = await ask(page, path);
       expect(response.status(), `${path} must not reach a provider`).toBe(404);
-      expect(response.headers()["x-cache-status"], `${path} never touched the cache`).toBeUndefined();
       expect(providerOf(response), `${path} names no provider`).toBeUndefined();
     }
   });
@@ -148,7 +148,6 @@ test.describe("the cell cache", () => {
     test.setTimeout(resolveTimeout(most * interval + 60_000));
     const before = await ask(page, `/current/${control}.json`);
     expect(before.status(), `${control} was cached by the provider test`).toBe(200);
-    expect(before.headers()["x-cache-status"]).not.toBe("MISS");
     const refused = [];
     for (let index = 0; index < most; index += 1) {
       const response = await ask(page, `/current/${uncachedCell(index)}.json`);
@@ -162,12 +161,11 @@ test.describe("the cell cache", () => {
     }
     expect(refused.length, `some of ${most} new cells are refused`).toBeGreaterThan(0);
     for (const response of refused) {
-      expect(response.headers()["x-cache-status"], "the refusal comes from behind the cache, not from the client limit in front of it").toBe("MISS");
-      expect(await response.json()).toEqual({ error: "too many requests" });
+      expect(await response.json(), "the refusal comes from behind the cache, not from the client limit in front of it").toEqual({ error: "too many requests" });
     }
     const after = await ask(page, `/current/${control}.json`);
     expect(after.status(), `${control} still answers after the refused misses`).toBe(200);
-    expect(after.headers()["x-cache-status"]).not.toBe("MISS");
+    expect(await after.text(), `${control} answers from the cache, not from its provider`).toBe(await before.text());
   });
 
   test("a client above its own limit gets 429 in front of the cache, and a request within it passes", async ({ page }) => {
@@ -179,11 +177,10 @@ test.describe("the cell cache", () => {
     const refused = answers.filter((response) => response.status() === 429);
     expect(refused.length, "the requests above the client's burst are refused").toBeGreaterThan(0);
     for (const response of refused) {
-      expect(response.headers()["x-cache-status"], "the client limit refuses before the cache").toBeUndefined();
+      expect(response.headers()["content-type"], "the client limit refuses in front of the cache, whose refusal is JSON").not.toBe("application/json");
     }
-    for (const response of answers.filter((answer) => answer.status() === 200)) {
-      expect(response.headers()["x-cache-status"], "a cached cell costs no provider request").not.toBe("MISS");
-    }
+    const passed = await Promise.all(answers.filter((response) => response.status() === 200).map((response) => response.text()));
+    expect(new Set(passed).size, "a cached cell costs no provider request, so all get the one stored answer").toBe(1);
   });
 });
 

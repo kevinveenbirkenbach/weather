@@ -160,7 +160,9 @@ proposals the operator may revise:
     weather sounds from the state (317 decision 18), like the music that
     stayed in the orchestrator (cosmos decision 1).
 20. **No request log of places**: the cache location writes no access
-    log, so no file pairs a visitor's address with a grid cell.
+    log, so no file pairs a visitor's address with a grid cell. No
+    header of an answer names the cache either: it would tell anyone
+    which cells somebody asked for lately.
 21. **One source, two deliverables**: the role serves a full-screen
     weather page over the cosmos sky at `weather.<DOMAIN_PRIMARY>` with
     condition, temperature, wind and credit, and publishes the same
@@ -387,8 +389,7 @@ flowchart TD
       `meta/official_roles.yml` takes the place of both keys.
 - [x] `GET https://weather.<DOMAIN_PRIMARY>/current/52.5/13.4.json`
       answers 200 with the provider's JSON and the header
-      `X-Weather-Provider`; the second request answers
-      `X-Cache-Status: HIT`.
+      `X-Weather-Provider`; the second request gets the stored answer.
 - [x] A path whose latitude or longitude has more than one decimal, or
       lies outside ±90 and ±180, answers 404 without a provider request.
 - [x] Without `WEATHER_PROVIDER` the cell `52.5/13.4` (Berlin) answers
@@ -476,15 +477,16 @@ flowchart TD
   result, and one invented TLS server plays the three providers, counts their
   requests and keeps the headers; the network of the run has no way out, so
   no real provider can be asked)
-  - [x] The second request for a cell is a `HIT` that asks no provider, and
-        many requests at once for a cold cell ask it once
+  - [x] The second request for a cell asks no provider and gets the same
+        answer with the same headers but for the clock's, and many
+        requests at once for a cold cell ask the provider once
         (`tests/e2e/cache/promises/cell.spec.mjs`).
   - [x] A provider request carries the configured User-Agent and none of the
         cookie, referrer, `Authorization` and client address the visitor's
         request brought (`tests/e2e/cache/promises/silence.spec.mjs`).
-  - [x] While the provider is down the last stored answer comes back as
-        `STALE` with the provider's old instant, which the library shows as
-        `updated` (`tests/e2e/cache/promises/stale.spec.mjs`).
+  - [x] While the provider is down the last stored answer comes back with
+        the provider's old instant, which the library shows as `updated`
+        (`tests/e2e/cache/promises/stale.spec.mjs`).
   - [x] No line of the access or error log holds the `/current/` path of an
         HTTPS request to the weather domain, whatever the answer: hit, miss,
         refusal or malformed cell; that includes a request on another site's
