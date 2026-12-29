@@ -10,7 +10,7 @@ Infinito.Nexus apps load the library same-origin from the CDN path every vhost s
         data-weather='{"source": "https://weather.example.org", "cookieDomain": "example.org"}'></script>
 ```
 
-- The script tag goes into `<head>`; the module mounts one `<weather-layer>` into `<body>`, right after `<cosmos-sky>` when that exists, and mounts it again after a page replaces its body.
+- The script tag goes into `<head>`; the module mounts one `<weather-layer>` into `<body>`, right after `<cosmos-sky>` when that exists, and mounts it again after a page replaces its body, with the `mode` attribute the layer before it had, so what a control of the page set holds.
 - `?v=` busts the cache of `weather.js` after a release; inside the library every import carries `?v=` and the content hash of the whole library.
 - `data-weather` keys, all optional:
   - `source`: the origin of the deployment's weather domain. Without it nothing is requested and the state stays `unknown`.
@@ -60,9 +60,9 @@ The library asks the weather domain at most once in 15 minutes per cell while th
 | `updated` | ISO instant of the provider's observation, or `null` |
 | `cell` | The grid cell, for example `52.5/13.4`, or `null` |
 | `provider` | `open-meteo`, `brightsky`, `openweathermap` or `null` |
-| `credit` | The provider's credit line, or `null`; a page that draws the weather itself shows it |
-| `creditUrl` | The address the credit line links to, or `null` |
-| `licence` | The licence of the data, `CC BY 4.0` or `ODbL 1.0`, or `null` |
+| `credit` | The provider's credit line, or `null`; a page that draws the weather itself shows it with the two links below and says that the data was adapted |
+| `creditUrl` | The page of the provider the credit line links to, or `null` |
+| `licence` | The licence of the data, `CC BY 4.0` or `ODbL 1.0`, or `null`. OpenWeather's Enterprise plan, whose data has its own licence, is not supported: the state would name the ODbL for it |
 | `licenceUrl` | The address of the licence text, or `null` |
 
 ## Properties
@@ -105,11 +105,11 @@ As for cosmos, the layer draws only while both `html` and `body` have a transpar
 
 - `Alt+Shift+W` (or `hotkey`) opens and closes the weather panel; it does nothing while focus is in `input`, `textarea`, `select` or a contenteditable element. `Esc` closes the panel.
 - Any element with `data-weather-open` opens the panel on click.
-- `window.weather.open()`, `close()`, `toggle()`, `refresh()`; `window.weather.settings` reads `{mode, open}` and takes `{mode}`; `window.weather.state` reads the state.
-- `weather:open`, `weather:close` and `weather:change` fire on `document`; `weather:change` fires when a state value or the mode changes, not when a refresh brings the same values, and carries the state as `detail`.
-- The panel is a popover built on its first opening: the condition icon, temperature and wind, the four modes as icon buttons, a refresh button and the provider's credit.
+- `window.weather.open()`, `close()`, `toggle()`, `refresh()`; `window.weather.settings` reads `{mode, open}` and takes `{mode}` (not without a menu, see below); `window.weather.state` reads the state.
+- `weather:open`, `weather:close` and `weather:change` fire on `document`; `weather:change` fires when a state value or the mode in force changes, whatever changed it (the panel, `settings`, the `mode` attribute, the cookie), not when a refresh brings the same values and mode, and carries the state as `detail`.
+- The panel is a popover built on its first opening: the condition icon, temperature and wind, the four modes as icon buttons, a refresh button and the provider's credit with the licence of the data.
 
-With `without-menu` on the element, or `"menu": false` in `data-weather`, the page has no weather menu: the key and `data-weather-open` do nothing, `open()` and `toggle()` open no panel, and a mode is neither read from the cookie nor written into it. Beside cosmos the switch of the sky then rules the weather as well: in the cosmos modes `colors` and `off` nothing is drawn. A page without cosmos needs a control of its own that sets `mode`, so that a visitor can stop the motion. While weather is drawn, the library then names the source and the licence of the data itself, in one small line at the lower left edge. A page that has a better place, such as its footer, offers an empty element with `data-weather-credit`; the library fills every such element, with or without a menu, and draws no line. OpenWeather also asks for its logo beside the credit; the library ships no logo.
+With `without-menu` on the element, or `"menu": false` in `data-weather`, the page has no weather menu: the key and `data-weather-open` do nothing, `open()` and `toggle()` open no panel, and a mode is neither read from the cookie nor written into it, so `window.weather.settings = {mode}` does nothing: a page changes the `mode` attribute of `<weather-layer>` instead, for example `document.querySelector("weather-layer").setAttribute("mode", "still")`. Beside cosmos the switch of the sky then rules the weather as well: in the cosmos modes `colors` and `off` nothing is drawn. A page without cosmos needs a control of its own that sets `mode`, so that a visitor can stop the motion. While weather is drawn, the library then names the source and the licence of the data itself, in one small line at the lower left edge; the line goes with the weather, also while the visitor explores a sky that gives no `view`. A page that has a better place, such as its footer, offers an empty element with `data-weather-credit`; the library fills every such element, with or without a menu, and draws no line. OpenWeather also asks for its logo beside the credit; the library ships no logo.
 
 ## Privacy
 

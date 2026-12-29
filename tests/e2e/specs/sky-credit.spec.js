@@ -28,3 +28,40 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     await expect(page.locator("[data-weather-credit] a")).toHaveCount(2);
   });
 }
+
+test("without a menu the credit goes with the weather while the explored sky gives no view, and comes back with it", async ({ page }) => {
+  await openHills(page, "rain");
+  const line = page.locator("weather-layer .credit-line");
+  await page.evaluate(() => {
+    document.querySelector("[data-weather-credit]").remove();
+    document.querySelector("weather-layer").setAttribute("without-menu", "");
+    document.querySelector("cosmos-sky").explore();
+  });
+  await expect(line).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document.querySelector("cosmos-sky"), "view", { configurable: true, get: () => null });
+    document.dispatchEvent(new CustomEvent("cosmos:view"));
+  });
+  await expect(line).toHaveCount(0);
+  await page.evaluate(() => {
+    delete document.querySelector("cosmos-sky").view;
+    document.dispatchEvent(new CustomEvent("cosmos:view"));
+  });
+  await expect(line).toBeVisible();
+});
+
+test("without a menu the mode a page set stays when the page replaces its body", async ({ page }) => {
+  await openHills(page, "rain");
+  await page.evaluate(() => {
+    const layer = document.querySelector("weather-layer");
+    layer.setAttribute("without-menu", "");
+    layer.setAttribute("mode", "values");
+    window.replaced = layer;
+    document.body.replaceWith(document.createElement("body"));
+  });
+  await page.waitForFunction(() => {
+    const layer = document.querySelector("weather-layer");
+    return layer && layer !== window.replaced;
+  });
+  expect(await page.evaluate(() => window.weather.settings.mode)).toBe("values");
+});

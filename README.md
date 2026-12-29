@@ -8,7 +8,7 @@ The real weather over your visitors, drawn calmly into the [cosmos](https://gith
 - **Private**: the browser asks only the deployment's own weather domain and sends only the grid cell; providers never see the visitor, keys never reach a browser.
 - **Readable state**: `window.weather.state`, `weather:*` events, `--weather-*` custom properties and `data-weather-*` marks on `<html>`, so a page can draw nothing and still use the wind.
 - **In the sky**: with a cosmos that offers its slots, clouds lie behind the hills and near rain falls in front of them; the weather looks where the sky looks, and the wind blows in its true direction. With an older cosmos, or without one, it is one layer in front of the page's sky.
-- **Calm**: modes `full`, `still`, `values` and `off`; reduced motion turns `full` into `still`; nothing flashes, a thunderstorm is a slow glow; at most 10 frames a second for rain and snow, one for clouds and fog, none for a clear sky; over a sky with slots a slow device gets fewer drops.
+- **Calm**: modes `full`, `still`, `values` and `off`; reduced motion turns `full` into `still`; nothing flashes, a thunderstorm is a slow glow; at most 25 frames a second, so clouds glide, none for a clear sky; a stronger wind moves the clouds faster, but never hastily; over a sky with slots a slow device gets fewer frames and drops.
 - **Legible**: clouds, fog and glow are clamped so `--cosmos-text` keeps 4.5:1 against every pixel the layer draws.
 - **Polite**: a page with its own background keeps it, frames get the values only, the visitor's mode is remembered in one cookie.
 
@@ -23,7 +23,7 @@ The real weather over your visitors, drawn calmly into the [cosmos](https://gith
 
 ## Infinito.Nexus
 
-`ansible/roles/web-app-weather/` becomes the custom role that serves the standalone weather page, runs the cache in front of the selected provider and publishes the library on the CDN for every designed app. Core pins it in its `meta/custom_roles.yml` to a release tag and that tag's commit, like the cosmos and horizon roles.
+`ansible/roles/web-app-weather/` becomes the custom role that serves the standalone weather page, runs the cache in front of the selected provider and publishes the library on the CDN for every designed app. Once core lists it in its `meta/official_roles.yml`, it is pinned there to a release tag and that tag's commit, like the role of cosmos.
 
 ## Development
 

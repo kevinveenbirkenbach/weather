@@ -30,6 +30,7 @@ test("the standalone page shows the condition icon, temperature, wind and the pr
   await expect(page.locator("#reading")).toContainText("m/s");
   await expect(page.locator("#credit a").first()).toHaveAttribute("href", CREDIT_LINKS["open-meteo"]);
   await expect(page.locator("#credit a").last()).toHaveAttribute("href", await page.evaluate(() => globalThis.weather.state.licenceUrl));
+  await expect(page.locator("#credit")).toHaveText(await page.evaluate(() => `${globalThis.weather.state.credit} (${globalThis.weather.state.licence}, adapted)`));
 });
 
 test("each provider's Berlin answer, set to rain, reaches the page as rain with that provider's credit", async ({ page }) => {

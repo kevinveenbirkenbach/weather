@@ -21,7 +21,7 @@ export class Drawing {
   #due = 0;
   #facts = {steady: false, unseen: true, clear: false};
   #levels = {...EMPTY};
-  #moment = {t: 0, shift: 0, east: 0, north: 0, home: 0, share: 1, whole: true};
+  #moment = {t: 0, shift: 0, glided: 0, east: 0, north: 0, home: 0, share: 1, whole: true};
   #size = {width: 0, height: 0};
   #look = {key: "", at: -Infinity};
   #painted = {...NOTHING};
@@ -119,7 +119,7 @@ export class Drawing {
 
   #wait(now) {
     const resting = this.#facts.steady || (this.#facts.clear && this.#stage.docked && settled(this.#motion, now));
-    return resting ? 0 : pace(this.#motion, now);
+    return resting ? 0 : pace(this.#motion, now) / this.#calm.share;
   }
 
   #readLook(now) {
@@ -163,12 +163,12 @@ export class Drawing {
       return;
     }
     const now = Date.now();
-    const early = this.#painted.turned + this.#wait(now) - now;
+    const early = this.#painted.turned + Math.max(GAP_MS, this.#wait(now)) - now;
     if (early > 0) {
       this.#plan(now, early);
       return;
     }
-    this.#paint(now, this.#facts.steady);
+    this.#paint(now, this.#wait(now) === 0);
     this.#calm.note(Date.now() - this.#due, FRAME_BUDGET_MS);
     const wait = this.#wait(now);
     if (wait > 0) {
@@ -192,6 +192,7 @@ export class Drawing {
     levelsAt(motion, now, this.#levels);
     moment.t = frozen ? this.#instant : now / 1000;
     moment.shift = motion.shift;
+    moment.glided = motion.glided;
     moment.east = motion.east;
     moment.north = motion.north;
     moment.share = this.#facts.steady ? 1 : this.#calm.share;

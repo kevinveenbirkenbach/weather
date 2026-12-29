@@ -11,7 +11,9 @@ answered.
 
 ## Weather providers
 
-Terms read on 2026-12-26.
+Terms last read on 2026-12-28. The panel and the standalone page show each
+credit line with a link to the provider, a link to the licence of the data and
+the word "adapted", because the library maps the answer to its own state.
 
 ### Open-Meteo
 
@@ -37,10 +39,12 @@ Terms read on 2026-12-26.
 - **URL**: <https://brightsky.dev/>; Bright Sky's own code is MIT.
 - **Data source**: Deutscher Wetterdienst (DWD) Open Data,
   <https://opendata.dwd.de/>
-- **Terms**: Bright Sky is free to use for all purposes; the DWD's terms
-  apply to the data,
-  <https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html>
-- **Data licence**: Creative Commons Attribution 4.0 (CC BY 4.0)
+- **Terms**: Bright Sky is free to use for all purposes and passes on the terms
+  of the DWD, which apply to the data,
+  <https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html>,
+  in English <https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html>
+- **Data licence**: Creative Commons Attribution 4.0 (CC BY 4.0),
+  <https://creativecommons.org/licenses/by/4.0/>
 - **Required credit**: the DWD as source ("Source: Deutscher Wetterdienst");
   the library shows "Source: Deutscher Wetterdienst, via Bright Sky", linked
   to <https://brightsky.dev/>
@@ -53,14 +57,28 @@ Terms read on 2026-12-26.
 - **Endpoint**: `https://api.openweathermap.org/data/2.5/weather` with
   `units=metric`; needs `WEATHER_API_KEY`.
 - **URL**: <https://openweathermap.org/>
-- **Terms**: <https://openweathermap.org/terms> and the OpenWeather terms and
-  conditions of sale
-- **Data licence**: Open Database License (ODbL) for every plan but
-  Enterprise, as OpenWeather states on <https://openweathermap.org/faq>
+- **Terms**: <https://openweathermap.org/terms> and the terms and conditions
+  of sale,
+  <https://openweather.co.uk/api/files/file/OpenWeather_T%26C_of_sale.pdf>,
+  which name CC BY-SA 4.0 for products and services and the ODbL for data and
+  database
+- **Data licence**: Open Database License (ODbL 1.0) for every plan but
+  Enterprise, as OpenWeather states on <https://openweathermap.org/faq> and
+  <https://openweathermap.org/full-price>;
+  <https://opendatacommons.org/licenses/odbl/1-0/>
+- **Enterprise plan**: not supported. Its data comes under a separate
+  commercial licence, the library cannot tell the plans apart and would name
+  the ODbL for it
 - **Required credit**: "Weather data provided by OpenWeather", linked to
   <https://openweathermap.org/>, and the OpenWeather logo, in a visible part
-  of the application; this repository ships no logo, so a deployment that
-  pins this provider adds it
+  of the application (<https://openweathermap.org/faq>, "How should I credit
+  OpenWeather?"). The library shows the text and the links and no logo: this
+  repository ships none. A deployment that pins this provider can set the logo
+  on its own pages only, not into the panel or the standalone page
+- **Another reading**: <https://openweathermap.org/guide>, "How to provide
+  attribution", recommends "Weather data © OpenWeather" with the licence
+  reference and "OpenWeather branding requirements" and names no logo. weather
+  does not take this as lifting the logo the FAQ asks for
 - **Nothing recorded**: `openweathermap.json` in the same folder is written
   from the documentation and holds made-up values.
 

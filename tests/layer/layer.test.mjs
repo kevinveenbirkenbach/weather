@@ -25,8 +25,8 @@ const SNOW = {weather_code: 73, rain: 0, snowfall: 0.3};
 const withinBudget = (times, limit) => maxPerWindow(times, 1000) <= limit;
 const paintsBetween = (page, from, to) => (page.canvas()?.frames ?? []).filter((time) => time >= from && time < to);
 
-test("the canvas repaints at most 10 times a second with rain or snow, at most once a second with only clouds or fog, not at all for clear between refreshes, and never while the document is hidden", async (t) => {
-  for (const [name, change, limit] of [["rain", {}, 10], ["snow", SNOW, 10], ["clouds", CLOUDS, 1], ["fog", FOG, 1]]) {
+test("the canvas repaints at most 25 times a second with rain, snow, clouds or fog, not at all for clear between refreshes, and never while the document is hidden", async (t) => {
+  for (const [name, change, limit] of [["rain", {}, 25], ["snow", SNOW, 25], ["clouds", CLOUDS, 25], ["fog", FOG, 25]]) {
     await t.test(name, async (t) => {
       const page = await start(t, {config: BERLIN, respond: () => meteo(change)});
       await pass(t, 20000);
@@ -62,10 +62,10 @@ test("the canvas repaints at most 10 times a second with rain or snow, at most o
   });
 });
 
-test("negative control: an 11th frame within one second fails the frame budget", () => {
-  const ten = Array.from({length: 10}, (_, index) => index * 100);
-  assert.ok(withinBudget(ten, 10));
-  assert.equal(withinBudget([...ten, 950].sort((a, b) => a - b), 10), false);
+test("negative control: a 26th frame within one second fails the frame budget", () => {
+  const most = Array.from({length: 25}, (_, index) => index * 40);
+  assert.ok(withinBudget(most, 25));
+  assert.equal(withinBudget([...most, 950].sort((a, b) => a - b), 25), false);
   assert.equal(withinBudget([0, 999], 1), false);
 });
 
@@ -230,7 +230,7 @@ test("the panel is a popover built on its first opening; every control is an ico
     assert.equal(button.hasAttribute("disabled"), false);
   }
   const credit = panel.find("p").find((node) => node.getAttribute("class") === "credit");
-  assert.ok(credit.textContent.startsWith(globalThis.weather.state.credit));
+  assert.equal(credit.textContent, `${globalThis.weather.state.credit} (${globalThis.weather.state.licence}, adapted)`);
   assert.deepEqual(credit.find("a").map((node) => node.getAttribute("href")), [globalThis.weather.state.creditUrl, globalThis.weather.state.licenceUrl]);
   assert.equal(page.document.activeElement.getAttribute("aria-pressed"), "true");
   globalThis.weather.close();

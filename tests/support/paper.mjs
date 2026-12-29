@@ -29,6 +29,6 @@ function command({shape, alpha, color, width, path, area}) {
  */
 export function wholePicture(levels, colors, size, shift, t) {
   const {canvas, brush} = paper();
-  scene(brush, levels, colors, size, {shift, t});
+  scene(brush, levels, colors, size, {shift, glided: shift, t});
   return canvas.drawn.map(command);
 }

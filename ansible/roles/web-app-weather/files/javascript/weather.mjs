@@ -7,7 +7,7 @@ import {PROVIDERS, adapt} from "./providers/index.js";
 import {contrast, floorFor, legibleColor, luminance} from "./render/legible.js";
 import {EMPTY, drift, levelsOf} from "./render/levels.js";
 import {lookFrom} from "./render/look.js";
-import {advance, aim, interval, levelsAt, pace, still} from "./render/motion.js";
+import {advance, aim, glide, interval, levelsAt, pace, still} from "./render/motion.js";
 import {palette} from "./render/palette.js";
 import {scene} from "./render/scene.js";
 import {CONDITIONS, UNKNOWN, sameValues, settle} from "./state.js";
@@ -17,7 +17,7 @@ import {HOTKEY, parseHotkey, pressed, typing} from "./ui/keys.js";
 import {PROPERTIES, propsCss} from "./ui/props.js";
 export {ask, fallbackPlace, layerAttributes, readConfig, COOKIE, MODES, prefsCookie, readPrefs, HOTKEY, parseHotkey, pressed, typing};
 export {REFRESH_MS, WeatherLayer, cellOf, cosmosPlace, placeFrom, requestUrl, PROPERTIES, propsCss, PROVIDERS, adapt};
-export {contrast, floorFor, legibleColor, luminance, EMPTY, drift, levelsOf, lookFrom, advance, aim, interval, levelsAt, pace, still};
+export {contrast, floorFor, legibleColor, luminance, EMPTY, drift, levelsOf, lookFrom, advance, aim, glide, interval, levelsAt, pace, still};
 export {palette, scene, CONDITIONS, UNKNOWN, sameValues, settle};
 
 function mount() {
@@ -26,11 +26,26 @@ function mount() {
     return;
   }
   const config = readConfig(script.dataset.weather);
+  let mounted = null;
   const attach = () => {
-    if (!document.body || document.querySelector("weather-layer")) {
+    const present = document.querySelector("weather-layer");
+    if (present) {
+      mounted = present;
+    }
+    if (!document.body || present) {
       return;
     }
-    const layer = element("weather-layer", layerAttributes(config));
+    const attributes = layerAttributes(config);
+    if (mounted) {
+      for (const name of ["mode", "without-menu"]) {
+        delete attributes[name];
+        if (mounted.hasAttribute(name)) {
+          attributes[name] = mounted.getAttribute(name);
+        }
+      }
+    }
+    const layer = element("weather-layer", attributes);
+    mounted = layer;
     layer.fallback = fallbackPlace(config);
     const sky = document.querySelector("cosmos-sky");
     if (sky) {
