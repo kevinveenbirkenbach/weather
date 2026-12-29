@@ -63,5 +63,5 @@ test("without a menu the mode a page set stays when the page replaces its body",
     const layer = document.querySelector("weather-layer");
     return layer && layer !== window.replaced;
   });
-  expect(await page.evaluate(() => document.querySelector("weather-layer").getAttribute("mode"))).toBe("values");
+  expect(await page.evaluate(() => window.weather.settings.mode)).toBe("values");
 });

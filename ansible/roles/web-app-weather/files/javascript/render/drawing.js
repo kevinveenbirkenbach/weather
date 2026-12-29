@@ -168,7 +168,7 @@ export class Drawing {
       this.#plan(now, early);
       return;
     }
-    this.#paint(now, this.#facts.steady);
+    this.#paint(now, this.#wait(now) === 0);
     this.#calm.note(Date.now() - this.#due, FRAME_BUDGET_MS);
     const wait = this.#wait(now);
     if (wait > 0) {

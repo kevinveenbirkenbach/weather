@@ -115,6 +115,23 @@ test("clouds alone need no near picture", async (t) => {
   assert.equal(canvasIn(sky, "near").width * canvasIn(sky, "near").height, 0);
 });
 
+test("clouds that dissolve into a clear sky leave no picture behind when the frames end", async (t) => {
+  const sky = skyNode();
+  const weather = {...CLOUDY};
+  const page = await start(t, sky, {respond: () => reply(weather)()});
+  await pass(t, 3000);
+  const air = canvasIn(sky, "air");
+  assert.ok(air.drawn.some(({shape}) => shape === "drawImage"));
+  Object.assign(weather, {weather_code: 0, cloud_cover: 0});
+  page.layer().setAttribute("longitude", "6.96");
+  page.layer().setAttribute("latitude", "50.94");
+  await pass(t, 30000);
+  const frames = air.frames.length;
+  await pass(t, 3000);
+  assert.equal(air.frames.length, frames, "a clear sky at rest paints nothing");
+  assert.deepEqual(air.drawn.filter(({shape}) => shape === "drawImage"), []);
+});
+
 test("a sky that comes later, is replaced or is removed takes the pictures with it, and the rain goes on", async (t) => {
   const page = await start(t, null);
   await pass(t, 2000);

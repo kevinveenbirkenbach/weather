@@ -35,9 +35,16 @@ function mount() {
     if (!document.body || present) {
       return;
     }
-    const {mode, ...attributes} = layerAttributes(config);
-    const kept = mounted ? mounted.getAttribute("mode") : mode ?? null;
-    const layer = element("weather-layer", kept === null ? attributes : {...attributes, mode: kept});
+    const attributes = layerAttributes(config);
+    if (mounted) {
+      for (const name of ["mode", "without-menu"]) {
+        delete attributes[name];
+        if (mounted.hasAttribute(name)) {
+          attributes[name] = mounted.getAttribute(name);
+        }
+      }
+    }
+    const layer = element("weather-layer", attributes);
     mounted = layer;
     layer.fallback = fallbackPlace(config);
     const sky = document.querySelector("cosmos-sky");
