@@ -11,7 +11,7 @@ The contract for apps and pages that embed the library is [Embedding.md](https:/
 
 ## Features
 
-- **One cell, one answer:** `/current/52.5/13.4.json` returns the provider's JSON with `X-Weather-Provider` naming it; the cache keeps each answer 15 minutes (`X-Cache-Status: HIT`). The first request after that asks the provider again and waits for its answer; a request for the same cell arriving meanwhile gets the stored answer (`UPDATING`). When the provider fails or the miss is refused behind the cache, the stored answer is served (`STALE`), for at most 3 hours after it was fetched.
+- **One cell, one answer:** `/current/52.5/13.4.json` returns the provider's JSON with `X-Weather-Provider` naming it; the cache keeps each answer 15 minutes. The first request after that asks the provider again and waits for its answer; a request for the same cell arriving meanwhile gets the stored answer. When the provider fails or the miss is refused behind the cache, the stored answer is served, for at most 3 hours after it was fetched. No answer says whether it came from the cache: that would tell anyone which places were asked for lately.
 - **Strict path:** a latitude or longitude with more than one decimal, outside ±90 or ±180, a second spelling of one place (`-0.0`, `180.0`, a longitude other than `0.0` at a pole, a trailing newline), or any other path below `/current/` answers 404 before any provider request.
 - **Provider by place:** without `WEATHER_PROVIDER` a cell that lies entirely inside Germany, untouched by its border, goes to DWD through Bright Sky and every other cell to Open-Meteo; the list of German cells is generated from the public-domain Natural Earth border by `tools/cells.mjs` of the repository. `WEATHER_PROVIDER` pins `open-meteo`, `brightsky` or `openweathermap` for every cell; an unknown name, or `openweathermap` without `WEATHER_API_KEY`, stops the deploy with a message naming the cause.
 - **Private:** providers see the server and a grid cell only; their requests carry `WEATHER_USER_AGENT` and no cookie, authorization, referrer or forwarded client address. `WEATHER_API_KEY` lives in the front proxy's configuration only.
@@ -65,7 +65,7 @@ Open-Meteo's keyless endpoint is for non-commercial use; a commercial deployment
 - Onion visitors arrive from the local Tor daemon and visitors behind a load balancer or CDN from its address, so each such group shares one client key, for the client limit and the miss share alike.
 - The cache key carries no version: the role was never deployed, so no cached answer without the fetch stamp exists.
 - Onion origins and origins on other domains of the deployment do not match the default `WEATHER_CORS_ORIGIN_PATTERN` and get 403.
-- The vhost logs errors only at `emerg` level, so a failing provider, a refused key or a missing file of the page leaves no trace in the front proxy's log; the stale answer and `X-Cache-Status` are the only signs. This is deliberate: no log line pairs a client with a place.
+- The vhost logs errors only at `emerg` level, so a failing provider, a refused key or a missing file of the page leaves no trace in the front proxy's log; the old instant of a stored answer is the only sign. This is deliberate: no log line pairs a client with a place.
 
 ## Further resources
 

@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SITE, ask, crowd, order, received, until } from "../server.mjs";
 
-const caching = ({ status, headers }) => [status, headers["x-cache-status"]];
+const TOLD_BY_THE_CLOCK = ["date", "expires"];
+const told = ({ status, headers, text }) => ({ status, text, headers: Object.entries(headers).filter(([name]) => !TOLD_BY_THE_CLOCK.includes(name)) });
 
-test("the second request for a cell comes from the cache and asks no service", async () => {
+test("the second request for a cell asks no service, and its answer does not tell that somebody asked before", async () => {
   const cell = "48.9/2.3";
   const first = await ask("roomy", `/current/${cell}.json`);
   const second = await ask("roomy", `/current/${cell}.json`);
-  assert.deepEqual([caching(first), caching(second)], [[200, "MISS"], [200, "HIT"]]);
-  assert.equal(second.text, first.text);
+  assert.equal(first.status, 200);
+  assert.deepEqual(told(second), told(first));
   assert.equal((await received(cell)).length, 1);
 });
 
