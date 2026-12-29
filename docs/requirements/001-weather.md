@@ -384,9 +384,9 @@ flowchart TD
 
 - [ ] An inventory group `web-app-weather` with `custom: true` and its
       pinned source makes core's `make roles-pull` place the role; every
-      core role lint passes on it. Waits for: the first release tag here
-      and a port band for the weather in core. An entry in core's
-      `meta/official_roles.yml` takes the place of both keys.
+      core role lint passes on it. Waits for: a port band for the weather
+      in core. An entry in core's `meta/official_roles.yml` takes the
+      place of both keys.
 - [x] `GET https://weather.<DOMAIN_PRIMARY>/current/52.5/13.4.json`
       answers 200 with the provider's JSON and the header
       `X-Weather-Provider`; the second request gets the stored answer.
@@ -435,7 +435,7 @@ flowchart TD
       contract is its input. Waits for: core.
 - [ ] Skills requirement 317 reads `window.weather.state.wind` for sails,
       flags and smoke and names the weather tag it pins. Waits for: the
-      skills repository and the first release tag here.
+      skills repository.
 
 ### Tests
 
