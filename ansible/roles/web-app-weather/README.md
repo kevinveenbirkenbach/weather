@@ -24,7 +24,7 @@ The contract for apps and pages that embed the library is [Embedding.md](https:/
 
 ## Inventory
 
-The role keeps its normal name as a custom role: a host joins the inventory group `web-app-weather`, and `make roles-pull` of core places it under `roles/web-app-weather` at the tag of this inventory pin. Once core lists the role in `meta/official_roles.yml`, that entry holds the pin and both keys below have to go: on a listed name they stop the pull. The repository has no release tag yet; cutting the first one is the operator's step, and its name replaces `<release tag>`.
+The role keeps its normal name as a custom role: a host joins the inventory group `web-app-weather`, and `make roles-pull` of core places it under `roles/web-app-weather` at the tag of this inventory pin. Once core lists the role in `meta/official_roles.yml`, that entry holds the pin and both keys below have to go: on a listed name they stop the pull. A tag of the [releases](https://github.com/kevinveenbirkenbach/weather/tags) replaces `<release tag>`.
 
 ```yaml
 applications:
