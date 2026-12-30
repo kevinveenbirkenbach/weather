@@ -3,7 +3,7 @@ const { test, expect } = require("@playwright/test");
 const { resolveTimeout } = require("./timeouts");
 const { decodeDotenvQuotedValue, gotoOnion, normalizeBaseUrl, requireDotenvValue } = require("./personas");
 
-const appBaseUrl = normalizeBaseUrl(process.env.APP_BASE_URL || "");
+const appBaseUrl = normalizeBaseUrl(requireDotenvValue(process.env.APP_BASE_URL, "APP_BASE_URL"));
 const canonicalDomain = requireDotenvValue(process.env.CANONICAL_DOMAIN, "CANONICAL_DOMAIN");
 const primaryDomain = requireDotenvValue(process.env.PRIMARY_DOMAIN, "PRIMARY_DOMAIN");
 const libraryPath = requireDotenvValue(process.env.WEATHER_LIBRARY_PATH, "WEATHER_LIBRARY_PATH");
