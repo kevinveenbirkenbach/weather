@@ -70,6 +70,23 @@ test("without a menu the switch of the sky stops the weather too, and brings it 
   assert.equal(drawn(), 1);
 });
 
+test("without a menu no request leaves while the sky is switched off, and one leaves when it is back", async (t) => {
+  const page = await start(t, {config: {...BERLIN, mode: "full", menu: false}, cosmos: {settings: {explore: false, mode: "full"}}});
+  const turn = (mode) => {
+    globalThis.cosmos.settings.mode = mode;
+    page.document.dispatchEvent(new Event("cosmos:change"));
+    return pass(t, 40 * 60_000);
+  };
+  for (const mode of ["off", "colors"]) {
+    await turn("full");
+    const asked = page.requests.length;
+    await turn(mode);
+    assert.equal(page.requests.length, asked, mode);
+    await turn("full");
+    assert.ok(page.requests.length > asked, `back from ${mode}`);
+  }
+});
+
 test("weather:change fires once when the mode in force changes, whatever changed it, and not when the mode stays", async (t) => {
   const page = await start(t, {config: {...BERLIN, menu: false}});
   await pass(t, 1000);

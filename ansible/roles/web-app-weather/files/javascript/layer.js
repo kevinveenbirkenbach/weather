@@ -19,6 +19,7 @@ import {LAYER_CSS} from "./ui/styles.js";
 import {CONDITION_LABELS, describe} from "./ui/words.js";
 
 export const REFRESH_MS = 15 * MINUTE;
+const DRAWN = ["full", "still"];
 
 export class WeatherLayer extends Base {
   static observedAttributes = ["latitude", "longitude", "source", "mode", "hotkey", "cookie-domain", "without-menu"];
@@ -172,6 +173,11 @@ export class WeatherLayer extends Base {
     return this.mode === "still" || Boolean(this.#calmer?.matches);
   }
 
+  get #hidden() {
+    const unwanted = !this.menu && DRAWN.includes(this.mode) && !showsSky(cosmosSettings());
+    return unwanted || document.visibilityState === "hidden";
+  }
+
   #ask() {
     window.clearTimeout(this.#askTimer);
     this.#askTimer = null;
@@ -184,7 +190,7 @@ export class WeatherLayer extends Base {
       this.#update(UNKNOWN);
       return;
     }
-    if (document.visibilityState === "hidden") {
+    if (this.#hidden) {
       return;
     }
     const now = Date.now();
@@ -225,7 +231,7 @@ export class WeatherLayer extends Base {
     this.dataset.scheme = luminance(readLook().text) >= 0.5 ? "dark" : "light";
     const cell = cellOf(this.#place());
     const away = this.#hang(cell?.latitude ?? 0);
-    const drawing = (this.mode === "full" || this.mode === "still") && (this.menu || showsSky(cosmosSettings()));
+    const drawing = DRAWN.includes(this.mode) && (this.menu || showsSky(cosmosSettings()));
     const covered = drawing && !this.#stage.raised && !surfacesCleared();
     this.toggleAttribute("data-covered", covered);
     this.#syncPanel(covered);

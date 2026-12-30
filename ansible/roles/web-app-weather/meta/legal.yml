@@ -1,0 +1,25 @@
+---
+processing:
+  - purpose: security
+    data: [technical]
+    basis: legitimate_interests
+    retention: operator
+    recipients: []
+    evidence: WEATHER_RATE
+storage:
+  - name: weather
+    kind: cookie
+    purpose: preferences
+    category: essential
+    lifetime: years_1
+    party: instance
+    evidence: files/javascript/ui/cookie.js
+external_hosts: []
+ai:
+  interaction: false
+  synthetic: false
+  models: none
+publishes_user_content: false
+native_entry:
+  route: none
+  reason: "The page is the weather itself and has no menu or footer; the platform bar carries the legal entries."
