@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.1] - 2026-12-30
+
+Changed:
+
+- Role: passes the lints of infinito-nexus/core, but for a port entry in core
+- Role: *services.weather* in *meta/services.yml* holds the settings
+- Role: the key of a provider is a credential in *meta/secrets.yml*
+
+Fixed:
+
+- Credit line: it no longer covers a cookie bar (*--consent-height*)
+
+Contributors:
+
+- [Kevin Veen-Birkenbach](https://veen.world): role, credit line, tests
+
 ## [0.1.0] - 2026-12-29
 
 Added:
