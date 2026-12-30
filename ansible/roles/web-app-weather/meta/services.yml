@@ -14,6 +14,24 @@ weather:
   pids_limit: 32
   min_storage: "100MB"
   lifecycle: alpha
+  provider: ""
+  user_agent: "weather-cache/0.1 (+https://github.com/kevinveenbirkenbach/weather; {{ DOMAIN_PRIMARY }})"
+  origin_pattern: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex_escape }}$"
+  upstream_ca: "/etc/ssl/certs/ca-certificates.crt"
+  limits:
+    client:
+      rate: 30
+      burst: 20
+    miss:
+      rate: 2
+      burst: 2
+  quotas:
+    open-meteo: 6
+    brightsky: 6
+    openweathermap: 20
+  place:
+    latitude: ""
+    longitude: ""
   ports:
     local:
       weather: 8601

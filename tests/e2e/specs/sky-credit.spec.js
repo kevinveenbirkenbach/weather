@@ -29,6 +29,37 @@ for (const [size, viewport] of Object.entries(SIZES)) {
   });
 }
 
+test("the credit leaves a bar at the lower edge free and comes back down when the bar closes", async ({ page }) => {
+  await page.setViewportSize(SIZES.phone);
+  await openHills(page, "rain");
+  const line = page.locator("weather-layer .credit-line");
+  await page.evaluate(() => {
+    document.querySelector("[data-weather-credit]").remove();
+    document.querySelector("weather-layer").setAttribute("without-menu", "");
+  });
+  await expect(line).toBeVisible();
+  const bottom = async () => {
+    const box = await line.boundingBox();
+    return SIZES.phone.height - box.y - box.height;
+  };
+  const closed = await bottom();
+  await page.evaluate(() => {
+    const bar = document.createElement("button");
+    bar.id = "bar";
+    bar.textContent = "Close";
+    bar.style.cssText = "position: fixed; inset: auto 0 0 0; block-size: 160px";
+    bar.addEventListener("click", () => {
+      bar.remove();
+      document.documentElement.style.removeProperty("--consent-height");
+    });
+    document.body.append(bar);
+    document.documentElement.style.setProperty("--consent-height", "160px");
+  });
+  await expect.poll(bottom).toBe(160);
+  await page.locator("#bar").click({ position: { x: 10, y: 150 } });
+  await expect.poll(bottom).toBe(closed);
+});
+
 test("without a menu the credit goes with the weather while the explored sky gives no view, and comes back with it", async ({ page }) => {
   await openHills(page, "rain");
   const line = page.locator("weather-layer .credit-line");

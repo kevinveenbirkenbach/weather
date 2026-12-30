@@ -36,23 +36,23 @@ applications:
       path: ansible/roles/web-app-weather
 ```
 
-`WEATHER_PROVIDER` and the other variables below are set like any role variable in `group_vars` or `host_vars`; `WEATHER_API_KEY` comes from the vault, never as a literal.
+The settings live in `meta/services.yml` below `services.weather`; an inventory changes them there, below `applications.web-app-weather`. `defaults/main.yml` only maps each one to the variable the templates read and says what it means. The key comes from the vault, never as a literal.
 
 ## Configuration
 
-| Variable | Default |
-| --- | --- |
-| `WEATHER_PROVIDER` | empty: Bright Sky for German cells, Open-Meteo for every other cell |
-| `WEATHER_API_KEY` | empty; an inventory secret, required by `openweathermap` (a key of OpenWeather's Enterprise plan is not supported), switches Open-Meteo to its commercial endpoint |
-| `WEATHER_USER_AGENT` | names the cache, its repository and the primary domain |
-| `WEATHER_CORS_ORIGIN_PATTERN` | `https://` plus the primary domain or one of its subdomains |
-| `WEATHER_UPSTREAM_CA` | the front proxy image's public CA bundle |
-| `WEATHER_RATE` | 30 requests a minute |
-| `WEATHER_BURST` | 20 requests |
-| `WEATHER_MISS_RATE` | 2 cache misses a minute per client |
-| `WEATHER_MISS_BURST` | 2 cache misses |
-| `WEATHER_QUOTAS` | provider requests a minute per provider and front proxy instance, cache misses only: 6 for `open-meteo` and `brightsky`, 20 for `openweathermap`, below each documented free quota |
-| `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` | empty; the standalone page's default place |
+| Variable | Setting | Default |
+| --- | --- | --- |
+| `WEATHER_PROVIDER` | `provider` | empty: Bright Sky for German cells, Open-Meteo for every other cell |
+| `WEATHER_API_KEY` | `secrets.credentials.provider_api_key` | empty; required by `openweathermap` (a key of OpenWeather's Enterprise plan is not supported), switches Open-Meteo to its commercial endpoint |
+| `WEATHER_USER_AGENT` | `user_agent` | names the cache, its repository and the primary domain |
+| `WEATHER_CORS_ORIGIN_PATTERN` | `origin_pattern` | `https://` plus the primary domain or one of its subdomains |
+| `WEATHER_UPSTREAM_CA` | `upstream_ca` | the front proxy image's public CA bundle |
+| `WEATHER_RATE` | `limits.client.rate` | 30 requests a minute |
+| `WEATHER_BURST` | `limits.client.burst` | 20 requests |
+| `WEATHER_MISS_RATE` | `limits.miss.rate` | 2 cache misses a minute per client |
+| `WEATHER_MISS_BURST` | `limits.miss.burst` | 2 cache misses |
+| `WEATHER_QUOTAS` | `quotas` | provider requests a minute per provider and front proxy instance, cache misses only: 6 for `open-meteo` and `brightsky`, 20 for `openweathermap`, below each documented free quota |
+| `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` | `place.latitude`, `place.longitude` | empty; the standalone page's default place |
 
 Open-Meteo's keyless endpoint is for non-commercial use; a commercial deployment sets `WEATHER_API_KEY` or pins another provider. OpenWeather asks for its logo beside the credit line. The role and the library show none, and a deployment that pins it can add the logo on its own pages only, not to the panel or the standalone page, see [NOTICE.md](https://github.com/kevinveenbirkenbach/weather/blob/main/NOTICE.md). The shared cache evicts a cell nobody asked for during 14 days, the inactive limit of the front proxy's cache zone. With the design service on, core loads the cosmos sky into the standalone page; the weather draws into its slots, or in front of it when that cosmos has none.
 

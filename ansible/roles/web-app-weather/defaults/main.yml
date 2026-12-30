@@ -42,18 +42,15 @@
 #   degrees, used while neither the visitor's page nor cosmos gives one; empty
 #   leaves the page without a default place.
 # Param WEATHER_LONGITUDE: longitude of that default place in degrees.
-WEATHER_PROVIDER: ""
-WEATHER_API_KEY: ""
-WEATHER_USER_AGENT: "weather-cache/0.1 (+https://github.com/kevinveenbirkenbach/weather; {{ DOMAIN_PRIMARY }})"
-WEATHER_CORS_ORIGIN_PATTERN: "^https://([a-z0-9-]+\\.)*{{ DOMAIN_PRIMARY | regex_escape }}$"
-WEATHER_UPSTREAM_CA: "/etc/ssl/certs/ca-certificates.crt"
-WEATHER_RATE: 30
-WEATHER_BURST: 20
-WEATHER_MISS_RATE: 2
-WEATHER_MISS_BURST: 2
-WEATHER_QUOTAS:
-  open-meteo: 6
-  brightsky: 6
-  openweathermap: 20
-WEATHER_LATITUDE: ""
-WEATHER_LONGITUDE: ""
+WEATHER_PROVIDER: "{{ lookup('config', application_id, 'services.weather.provider') }}"
+WEATHER_API_KEY: "{{ lookup('config', application_id, 'secrets.credentials.provider_api_key', '') }}"
+WEATHER_USER_AGENT: "{{ lookup('config', application_id, 'services.weather.user_agent') }}"
+WEATHER_CORS_ORIGIN_PATTERN: "{{ lookup('config', application_id, 'services.weather.origin_pattern') }}"
+WEATHER_UPSTREAM_CA: "{{ lookup('config', application_id, 'services.weather.upstream_ca') }}"
+WEATHER_RATE: "{{ lookup('config', application_id, 'services.weather.limits.client.rate') | int }}"
+WEATHER_BURST: "{{ lookup('config', application_id, 'services.weather.limits.client.burst') | int }}"
+WEATHER_MISS_RATE: "{{ lookup('config', application_id, 'services.weather.limits.miss.rate') | int }}"
+WEATHER_MISS_BURST: "{{ lookup('config', application_id, 'services.weather.limits.miss.burst') | int }}"
+WEATHER_QUOTAS: "{{ lookup('config', application_id, 'services.weather.quotas') }}"
+WEATHER_LATITUDE: "{{ lookup('config', application_id, 'services.weather.place.latitude') }}"
+WEATHER_LONGITUDE: "{{ lookup('config', application_id, 'services.weather.place.longitude') }}"
