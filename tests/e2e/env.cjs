@@ -17,7 +17,7 @@ const DEFAULTS = {
   WEATHER_LIBRARY_PATH: "/js/weather.js",
   WEATHER_PROVIDER: "",
   WEATHER_PROVIDER_HEADER: "X-Weather-Provider",
-  WEATHER_QUOTAS: '{"open-meteo": 6, "brightsky": 6, "openweathermap": 20}',
+  WEATHER_QUOTAS_JSON: '{"open-meteo": 6, "brightsky": 6, "openweathermap": 20}',
   WEATHER_QUOTA_BURST: "10",
   WEATHER_RATE: "30",
 };

@@ -37,6 +37,13 @@ map "$http_sec_fetch_site:$weather_cors_origin" $weather_embed_refused
   "cross-site:" 1;
 }
 
+map $uri $weather_logged
+{
+  default 1;
+  /favicon.ico 0;
+  "~*^/current/" 0;
+}
+
 map $uri $weather_cell
 {
   default "";
