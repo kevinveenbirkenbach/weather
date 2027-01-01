@@ -14,6 +14,7 @@ server
 
   add_header Access-Control-Expose-Headers "{{ WEATHER_HEADERS | list | join(', ') }}" always;
   add_header Vary Origin always;
+  add_header Referrer-Policy no-referrer always;
 {% for name, value in WEATHER_HEADERS.items() %}
   add_header {{ name }} {{ value }} always;
 {% endfor %}
@@ -25,7 +26,7 @@ server
 {% endif %}
 
   charset utf-8;
-  access_log off;
+  access_log /dev/stdout {{ 'debug' if lookup('debug', 'sys-svc-webserver-core') | bool else 'redacted' }} if=$weather_logged;
   error_log /dev/stderr emerg;
 
   location /current/

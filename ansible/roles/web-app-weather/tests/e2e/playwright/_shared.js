@@ -12,7 +12,7 @@ const keyDigest = decodeDotenvQuotedValue(process.env.WEATHER_API_KEY_SHA256);
 const PROVIDER_HEADER = requireDotenvValue(process.env.WEATHER_PROVIDER_HEADER, "WEATHER_PROVIDER_HEADER");
 const clientRate = Number(requireDotenvValue(process.env.WEATHER_RATE, "WEATHER_RATE"));
 const clientBurst = Number(requireDotenvValue(process.env.WEATHER_BURST, "WEATHER_BURST"));
-const quotas = JSON.parse(requireDotenvValue(process.env.WEATHER_QUOTAS, "WEATHER_QUOTAS"));
+const quotas = JSON.parse(requireDotenvValue(process.env.WEATHER_QUOTAS_JSON, "WEATHER_QUOTAS_JSON"));
 const quotaBurst = Number(requireDotenvValue(process.env.WEATHER_QUOTA_BURST, "WEATHER_QUOTA_BURST"));
 
 const OWN_ORIGIN = `https://www.${primaryDomain}`;

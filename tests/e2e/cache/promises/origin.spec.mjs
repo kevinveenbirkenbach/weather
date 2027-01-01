@@ -12,6 +12,7 @@ for (const origin of [OWN, "https://proof.example", "https://deep.er.proof.examp
     const answer = await from(origin, PATH);
     assert.deepEqual([answer.status, grant(answer)], [200, origin]);
     assert.match(answer.headers.vary, /\bOrigin\b/);
+    assert.equal(answer.headers["referrer-policy"], "no-referrer");
     assert.ok(JSON.parse(answer.text).current);
   });
 }

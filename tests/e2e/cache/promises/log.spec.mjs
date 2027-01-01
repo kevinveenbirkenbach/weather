@@ -20,6 +20,7 @@ const VISITS = [
   { label: "a header the server ignores", path: PATH, headers: { unread_header: "1" }, status: 200 },
   { label: "a cell under another spelling", path: PATH.replace("c", "C"), status: 404 },
   { label: "the icon a browser asks for on an error page", path: "/favicon.ico", headers: { referer: `https://${SITE}/current/35.71/139.71.json` }, status: 404 },
+  { label: "a path without a cell", path: "/marker", status: 404 },
   { label: "a broken Host", path: PATH, headers: { host: "not a host" }, status: 400 },
 ];
 const written = {};
@@ -41,6 +42,10 @@ for (const log of ["access", "error"]) {
   test(`no line of the ${log} log holds a /current/ path`, () => {
     const lines = Object.values(written).flatMap((logs) => logs[log]);
     assert.ok(lines.length > 0);
-    assert.deepEqual(lines.filter((line) => /current\/|35\.\d|139\.\d/i.test(line)), []);
+    assert.deepEqual(lines.filter((line) => /current\/|favicon|35\.\d|139\.\d/i.test(line)), []);
   });
 }
+
+test("a request that names no cell has its line in the access log", () => {
+  assert.ok(written.roomy.access.some((line) => line.includes("/marker")));
+});
