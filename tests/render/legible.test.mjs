@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {advance, aim, levelsAt, levelsOf, palette, settle} from "../../ansible/roles/web-app-weather/files/javascript/weather.mjs";
-import {THIN} from "../../ansible/roles/web-app-weather/files/javascript/sky/pane.js";
+import {advance, aim, levelsAt, levelsOf, palette, settle} from "../../roles/web-app-weather/files/javascript/weather.mjs";
+import {THIN} from "../../roles/web-app-weather/files/javascript/sky/pane.js";
 import {airPicture, airRaster, momentAt} from "../support/air.mjs";
 import {STATES, WIND} from "../support/cases.mjs";
 import {cosmosTones, sweep} from "../support/cosmos.mjs";

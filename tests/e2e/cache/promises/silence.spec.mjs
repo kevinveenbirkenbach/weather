@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { OWN, ask, received } from "../server.mjs";
 
 const AGENT = "invented-agent/1.0 (+https://proof.example)";
-const [, CURRENT] = readFileSync(new URL("../../../../ansible/roles/web-app-weather/vars/main.yml", import.meta.url), "utf8").match(/^ +query: "current=([^"]+)"$/m);
+const [, CURRENT] = readFileSync(new URL("../../../../roles/web-app-weather/vars/main.yml", import.meta.url), "utf8").match(/^ +query: "current=([^"]+)"$/m);
 const ADDRESS = "203.0.113.7";
 const VISITOR = {
   origin: OWN,

@@ -6,7 +6,7 @@ import {answer} from "../support/replies.mjs";
 import {REST, canvasIn, paneIn, reduceMotion, skyNode, turnTo} from "../support/sky.mjs";
 import {work} from "../support/canvas.mjs";
 
-const ENTRY = new URL("../../ansible/roles/web-app-weather/files/javascript/weather.mjs", import.meta.url).href;
+const ENTRY = new URL("../../roles/web-app-weather/files/javascript/weather.mjs", import.meta.url).href;
 const BERLIN = {source: "https://weather.example.org", latitude: 52.52, longitude: 13.405, cookieDomain: "example.org"};
 const CLOUDY = {weather_code: 3, cloud_cover: 90, rain: 0};
 

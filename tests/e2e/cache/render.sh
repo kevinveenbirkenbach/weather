@@ -10,7 +10,7 @@ core="$(cd "$cache/../build/core" && pwd)"
 consumer="$core/roles/svc-stack/tasks/consumer.yml"
 test -e "$consumer" || { echo "core has no $consumer to replace" >&2; exit 1; }
 
-ln -sfn "$cache/../../../ansible/roles/web-app-weather" "$core/roles/web-app-weather"
+ln -sfn "$cache/../../../roles/web-app-weather" "$core/roles/web-app-weather"
 ln -sfn "$cache/render/play.yml" "$core/weather-cache.yml"
 ln -sfn "$cache/render/consumer.yml" "$consumer"
 

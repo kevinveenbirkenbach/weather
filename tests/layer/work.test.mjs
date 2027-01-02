@@ -6,7 +6,7 @@ import {FRAME_CALLS} from "../support/canvas.mjs";
 import {answer} from "../support/replies.mjs";
 import {canvasIn, skyNode, turnTo} from "../support/sky.mjs";
 
-const ENTRY = new URL("../../ansible/roles/web-app-weather/files/javascript/weather.mjs", import.meta.url).href;
+const ENTRY = new URL("../../roles/web-app-weather/files/javascript/weather.mjs", import.meta.url).href;
 const BERLIN = {source: "https://weather.example.org", latitude: 52.52, longitude: 13.405, cookieDomain: "example.org"};
 const SETTLED = 20000;
 

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import * as weather from "../ansible/roles/web-app-weather/files/javascript/weather.mjs";
+import * as weather from "../roles/web-app-weather/files/javascript/weather.mjs";
 import {cosmosSettings} from "./support/cosmos.mjs";
 
 const SOURCE = "https://weather.example.org/";

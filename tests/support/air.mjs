@@ -1,6 +1,6 @@
-import {AirPainter} from "../../ansible/roles/web-app-weather/files/javascript/render/air/painter.js";
-import {spritesOf} from "../../ansible/roles/web-app-weather/files/javascript/render/air/sprites.js";
-import {Sight} from "../../ansible/roles/web-app-weather/files/javascript/sky/sight.js";
+import {AirPainter} from "../../roles/web-app-weather/files/javascript/render/air/painter.js";
+import {spritesOf} from "../../roles/web-app-weather/files/javascript/render/air/sprites.js";
+import {Sight} from "../../roles/web-app-weather/files/javascript/sky/sight.js";
 import {install} from "./browser.mjs";
 import {paper} from "./paper.mjs";
 

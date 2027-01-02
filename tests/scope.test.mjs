@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 
-const ROOTS = [new URL("../ansible/roles/web-app-weather/files/javascript/", import.meta.url), new URL("../tools/", import.meta.url)];
+const ROOTS = [new URL("../roles/web-app-weather/files/javascript/", import.meta.url), new URL("../tools/", import.meta.url)];
 const SKY = [
   /navigator\s*\.\s*geolocation|getCurrentPosition|watchPosition/,
   /resolvedOptions\(\)\s*\.\s*timeZone|\btimeZone\s*:/,

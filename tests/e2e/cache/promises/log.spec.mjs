@@ -23,6 +23,7 @@ const VISITS = [
   { label: "a path without a cell", path: "/marker", status: 404 },
   { label: "a broken Host", path: PATH, headers: { host: "not a host" }, status: 400 },
 ];
+const SEARCH = { headers: { "user-agent": "Visitor/1.0", referer: "https://app.proof.example/start?place=35.7" } };
 const written = {};
 
 before(async () => {
@@ -34,8 +35,10 @@ before(async () => {
   assert.equal(misdirected.status, 421, "a request on a connection to another site");
   const rush = await crowd("commercial", SITE, (open) => Promise.all(Array.from({ length: 20 }, () => open(PATH))));
   assert.ok(rush.some(({ status }) => status === 429), "a visitor above the limit");
-  written.roomy = await logsOf("roomy");
-  written.commercial = await logsOf("commercial");
+  for (const front of ["roomy", "commercial"]) {
+    assert.equal((await ask(front, "/.env?place=35.7", SEARCH)).status, 404, "a search for a secret");
+    written[front] = await logsOf(front);
+  }
 });
 
 for (const log of ["access", "error"]) {
@@ -49,3 +52,10 @@ for (const log of ["access", "error"]) {
 test("a request that names no cell has its line in the access log", () => {
   assert.ok(written.roomy.access.some((line) => line.includes("/marker")));
 });
+
+for (const [front, mode] of [["roomy", "plain"], ["commercial", "debug"]]) {
+  test(`in ${mode} mode the line names browser, app and class of request as core writes them, and no query`, () => {
+    const line = written[front].access.find((entry) => entry.includes("/.env"));
+    assert.match(line, /^\S+ - - \[[^\]]+\] "GET \/\.env HTTP\/[\d.]+" 404 \d+ "https:\/\/app\.proof\.example\/start" "Visitor\/1\.0" "web-app-weather" "probe" "-"$/);
+  });
+}

@@ -7,7 +7,7 @@ export const SOURCE = {
   sha256: "239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255",
 };
 export const COUNTRY = "DEU";
-export const TARGET = fileURLToPath(new URL("../ansible/roles/web-app-weather/files/german-cells.json", import.meta.url));
+export const TARGET = fileURLToPath(new URL("../roles/web-app-weather/files/german-cells.json", import.meta.url));
 
 export function verified(bytes, sha256) {
   const digest = createHash("sha256").update(bytes).digest("hex");

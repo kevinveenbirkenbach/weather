@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {levelsOf, palette, settle} from "../../ansible/roles/web-app-weather/files/javascript/weather.mjs";
+import {levelsOf, palette, settle} from "../../roles/web-app-weather/files/javascript/weather.mjs";
 import {airPicture, airRaster, apart, momentAt, skySpot, viewAt} from "../support/air.mjs";
 import {FRAME_CALLS} from "../support/canvas.mjs";
 import {STATES, WIND} from "../support/cases.mjs";

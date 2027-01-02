@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import * as weather from "../../ansible/roles/web-app-weather/files/javascript/weather.mjs";
+import * as weather from "../../roles/web-app-weather/files/javascript/weather.mjs";
 import {STATES as CASES, WIND} from "../support/cases.mjs";
 import {cosmosTones, sweep} from "../support/cosmos.mjs";
 import {wholePicture} from "../support/paper.mjs";
