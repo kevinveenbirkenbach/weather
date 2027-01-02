@@ -415,7 +415,10 @@ flowchart TD
       what they get for a cell nobody asked for, and many at once ask the
       provider once
       (`tests/e2e/cache/promises/stale.spec.mjs`, job `cache` of `ci.yml`).
-- [ ] The verify run of core deploys the role (`verify.yml`).
+- [ ] The verify run of core deploys the role. This repository has no
+      workflow for it yet: it waits for a core release whose verify workflow
+      finds its images when a repository other than core calls it; v18.1.0
+      looks for them below the name of the caller and stops before the deploy.
 - [x] A request from an origin outside `WEATHER_CORS_ORIGIN_PATTERN` gets
       403; a client above the rate limit gets 429.
 - [ ] No access log line holds a `/current/` path. Partly done: over
@@ -505,7 +508,9 @@ flowchart TD
         provider; an unknown name and `openweathermap` without a key stop the
         rendering and say why; the key stands in no answer, no log line and no
         error page (`tests/e2e/cache/promises/provider.spec.mjs`).
-  - [x] A malformed cell answers 404 and reaches no provider
+  - [x] A malformed cell answers 404 and reaches no provider; a path with a
+        `..` segment answers 400, by the rule core applies to every site, and
+        reaches no provider either
         (`tests/e2e/cache/promises/malformed.spec.mjs`).
   - [x] The nine tests of `test-cache.js` that skip without a cache server
         run against this one: seven with the provider chosen by place, "a
