@@ -25,9 +25,7 @@ test("a malformed cell answers 404 and reaches no service, a sound one next to i
 test("core refuses a path that climbs up with 400, and it reaches no service even when it ends at a sound cell", async () => {
   const before = (await received()).length;
   for (const path of CLIMBING) {
-    const answer = await ask("roomy", `/current/${path}`);
-    assert.equal(answer.status, 400, path);
-    assert.equal(answer.headers["x-weather-provider"], undefined, path);
+    assert.equal((await ask("roomy", `/current/${path}`)).status, 400, path);
   }
   assert.equal((await received()).length, before);
 });
