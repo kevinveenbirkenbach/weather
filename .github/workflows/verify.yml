@@ -1,0 +1,19 @@
+---
+name: "✅ Verify"
+
+on:
+  push:
+  pull_request:
+  repository_dispatch:
+    types: [infinito-core-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  verify:
+    uses: infinito-nexus/core/.github/workflows/call-role-verify.yml@f096e15a7f6465ec6f0f7eabc4e80a45f48b97ac # v18.1.0
+    with:
+      role: web-app-weather

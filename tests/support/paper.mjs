@@ -1,5 +1,5 @@
-import {AirBrush} from "../../ansible/roles/web-app-weather/files/javascript/render/air/brush.js";
-import {scene} from "../../ansible/roles/web-app-weather/files/javascript/render/scene.js";
+import {AirBrush} from "../../roles/web-app-weather/files/javascript/render/air/brush.js";
+import {scene} from "../../roles/web-app-weather/files/javascript/render/scene.js";
 import {FakeContext} from "./canvas.mjs";
 
 export function paper() {

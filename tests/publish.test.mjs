@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {dirname, join, normalize} from "node:path";
 import {fileURLToPath} from "node:url";
-import {PROVIDER_HEADER} from "../ansible/roles/web-app-weather/files/javascript/ask.js";
+import {PROVIDER_HEADER} from "../roles/web-app-weather/files/javascript/ask.js";
 
-const FILES = fileURLToPath(new URL("../ansible/roles/web-app-weather/files/", import.meta.url));
-const VARS = fileURLToPath(new URL("../ansible/roles/web-app-weather/vars/main.yml", import.meta.url));
+const FILES = fileURLToPath(new URL("../roles/web-app-weather/files/", import.meta.url));
+const VARS = fileURLToPath(new URL("../roles/web-app-weather/vars/main.yml", import.meta.url));
 const LIBRARY = join(FILES, "javascript");
 const IMPORTS = /\bfrom\s*["']([^"']+)["']/g;
 

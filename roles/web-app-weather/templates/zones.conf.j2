@@ -18,6 +18,8 @@ map $weather_provider ${{ zone }}
 limit_req_zone ${{ zone }} zone={{ zone }}:64k rate={{ WEATHER_QUOTAS[provider] }}r/m;
 {% endfor %}
 
+lua_shared_dict {{ WEATHER_ROUND_ZONE }} 1m;
+
 map $http_origin $weather_cors_origin
 {
   default "";
@@ -43,6 +45,11 @@ map $uri $weather_logged
   /favicon.ico 0;
   "~*^/current/" 0;
 }
+
+log_format weather '$remote_addr - - [$time_local] '
+                   '"$infinito_access_log_method $infinito_access_log_path $infinito_access_log_protocol" $status $body_bytes_sent '
+                   '"$infinito_access_log_referer" "$infinito_access_log_agent" '
+                   '"$infinito_app" "$infinito_request_class" "$infinito_onion"';
 
 map $uri $weather_cell
 {

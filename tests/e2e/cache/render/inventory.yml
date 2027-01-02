@@ -36,6 +36,7 @@ all:
                   WEATHER_RATE: 60
                   WEATHER_BURST: 8
                   WEATHER_API_KEY: invented-commercial-key
+                  DEBUG: true
         refused:
           hosts:
             keyless:

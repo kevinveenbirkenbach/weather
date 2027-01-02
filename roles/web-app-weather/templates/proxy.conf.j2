@@ -26,7 +26,7 @@ server
 {% endif %}
 
   charset utf-8;
-  access_log /dev/stdout {{ 'debug' if lookup('debug', 'sys-svc-webserver-core') | bool else 'redacted' }} if=$weather_logged;
+  access_log /dev/stdout weather if=$weather_logged;
   error_log /dev/stderr emerg;
 
   location /current/
@@ -56,6 +56,12 @@ server
     set_by_lua_block $weather_client_key {
         return ngx.encode_base64(ngx.var.weather_client)
     }
+    set $weather_place "$weather_provider:$weather_cell";
+    set_by_lua_block $weather_round {
+        local rounds = ngx.shared.{{ WEATHER_ROUND_ZONE }}
+        rounds:add(ngx.var.weather_place, ngx.now(), {{ WEATHER_ROUND_START }})
+        return rounds:get(ngx.var.weather_place)
+    }
     proxy_pass http://127.0.0.1:{{ WEATHER_QUOTA_PORT }};
     proxy_http_version 1.1;
     proxy_connect_timeout 2s;
@@ -69,7 +75,7 @@ server
     {% include 'roles/sys-svc-proxy/templates/headers/upstream_strips.conf.j2' %}
     proxy_hide_header Set-Cookie;
     proxy_cache cache;
-    proxy_cache_key "weather:$weather_provider:$weather_cell";
+    proxy_cache_key "weather:$weather_place:$weather_round";
     proxy_cache_valid 200 {{ WEATHER_FRESH }};
     proxy_cache_lock on;
     proxy_cache_background_update off;
@@ -79,9 +85,14 @@ server
     lua_transform_underscores_in_response_headers off;
     header_filter_by_lua_block {
         local status = ngx.status
-        local fetched = tonumber(ngx.header["{{ WEATHER_FETCHED_HEADER }}"] or "")
-        if status == 200 and not (fetched and ngx.now() - fetched <= {{ WEATHER_STALE_LIMIT }}) then
-            status = 502
+        if status == 200 then
+            local fetched = tonumber(ngx.header["{{ WEATHER_FETCHED_HEADER }}"] or "")
+            local left = fetched and fetched + {{ WEATHER_STALE_LIMIT }} - ngx.now() or 0
+            if left >= 0.001 then
+                ngx.shared.{{ WEATHER_ROUND_ZONE }}:set(ngx.var.weather_place, ngx.var.weather_round, left)
+            else
+                status = 502
+            end
         end
         for name in pairs(ngx.resp.get_headers(0)) do
             if name ~= "content-length" or status ~= 200 then

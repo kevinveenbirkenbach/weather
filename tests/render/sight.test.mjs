@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {Sight, readView, restView} from "../../ansible/roles/web-app-weather/files/javascript/sky/sight.js";
+import {Sight, readView, restView} from "../../roles/web-app-weather/files/javascript/sky/sight.js";
 import {apart, skySpot, viewAt} from "../support/air.mjs";
 
 const SIZE = {width: 1280, height: 800};

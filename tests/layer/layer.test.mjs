@@ -6,7 +6,7 @@ import {answer} from "../support/replies.mjs";
 import {rainyNoon} from "../support/berlin.mjs";
 import {cosmosSettings} from "../support/cosmos.mjs";
 
-const LIBRARY = new URL("../../ansible/roles/web-app-weather/files/javascript/", import.meta.url);
+const LIBRARY = new URL("../../roles/web-app-weather/files/javascript/", import.meta.url);
 const ENTRY = new URL("weather.mjs", LIBRARY).href;
 const SOURCE = "https://weather.example.org";
 const BERLIN = {source: SOURCE, latitude: 52.52, longitude: 13.405, cookieDomain: "example.org"};

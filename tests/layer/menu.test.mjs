@@ -6,7 +6,7 @@ import {rainyNoon} from "../support/berlin.mjs";
 import {canvasIn, skyNode} from "../support/sky.mjs";
 import {work} from "../support/canvas.mjs";
 
-const ENTRY = new URL("../../ansible/roles/web-app-weather/files/javascript/weather.mjs", import.meta.url).href;
+const ENTRY = new URL("../../roles/web-app-weather/files/javascript/weather.mjs", import.meta.url).href;
 const BERLIN = {source: "https://weather.example.org", latitude: 52.52, longitude: 13.405, mode: "values"};
 const COMBO = {code: "KeyW", key: "W", altKey: true, shiftKey: true};
 

@@ -21,7 +21,7 @@ Picked in the Harbour brainstorm (skills requirement 317, 2026-12-09):
    which would repeat cosmos.
 2. **Repository**: `github.com/kevinveenbirkenbach/weather`, its own
    repository, holding the library and the Infinito.Nexus custom role at
-   `ansible/roles/web-app-weather/`, which core pulls like the cosmos and
+   `roles/web-app-weather/`, which core pulls like the cosmos and
    horizon roles. The role carries its normal name (core requirement 074);
    no `web-app-cst-` prefix. Rejected: a module inside cosmos, because the
    weather needs a server part and a provider, which cosmos must not get
@@ -232,7 +232,7 @@ flowchart TD
       both addresses and the name of the licence
       (`tests/providers.test.mjs`, `tests/layer/layer.test.mjs`,
       `test-page.js` of the role).
-- [x] `ansible/roles/web-app-weather/` is the role: `README.md`,
+- [x] `roles/web-app-weather/` is the role: `README.md`,
       `meta/main.yml`, `meta/info.yml`, `meta/services.yml`,
       `meta/domains.yml`, `meta/license.yml`, `vars/main.yml` with
       `application_id: web-app-weather`, `tasks/main.yml`, `templates/`
@@ -410,13 +410,19 @@ flowchart TD
       (`tests/e2e/cache/promises/silence.spec.mjs`).
 - [x] With the provider unreachable the cache answers the last stored
       answer for the cell (`tests/e2e/cache/promises/stale.spec.mjs`).
+- [ ] An answer older than 3 hours changes the status of no later answer:
+      a refused miss, a failing provider and many requests at once get
+      what they get for a cell nobody asked for, and many at once ask the
+      provider once
+      (`tests/e2e/cache/promises/stale.spec.mjs`, job `cache` of `ci.yml`).
+- [ ] The verify run of core deploys the role (`verify.yml`).
 - [x] A request from an origin outside `WEATHER_CORS_ORIGIN_PATTERN` gets
       403; a client above the rate limit gets 429.
 - [ ] No access log line holds a `/current/` path. Partly done: over
       HTTPS `tests/e2e/cache/promises/log.spec.mjs` proves it against the
-      role rendered into the web server of core. Waits for: a newer core
-      in `ci.yml`, whose redirect server on port 80 writes no access log,
-      and a visit over plain HTTP in that spec.
+      role rendered into the web server of core 18.1.0, whose redirect
+      server on port 80 writes no access log. Waits for: a visit over
+      plain HTTP in that spec.
 - [ ] A deploy publishes the library into
       `lookup('cdn', 'web-app-weather').role.release` with `?v=` and the
       library's content hash on every import;

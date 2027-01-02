@@ -28,7 +28,7 @@ the word "adapted", because the library maps the answer to its own state.
   <https://open-meteo.com/>, beside every place that shows the data, with a
   link to the licence and a word on changes
 - **Recorded for the tests**:
-  `ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/open-meteo.json`,
+  `roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/open-meteo.json`,
   fetched at 2026-12-11T23:55:44Z and kept unchanged; the tests set the
   weather they need on a copy in memory. Weather data by Open-Meteo.com, under
   the licence above.
@@ -95,7 +95,7 @@ the word "adapted", because the library maps the answer to its own state.
 - **Licence**: public domain: "All versions of Natural Earth raster + vector
   map data found on this website are in the public domain."
 - **Licence URL**: <https://www.naturalearthdata.com/about/terms-of-use/>
-- **Extracted**: `ansible/roles/web-app-weather/files/german-cells.json`, the
+- **Extracted**: `roles/web-app-weather/files/german-cells.json`, the
   0.1 degree grid cells (keyed like the library's cells, for example
   `52.5/13.4`) that lie entirely inside the feature with `ADM0_A3` `DEU`: no
   edge of any ring of its MultiPolygon touches the cell, and a corner of the

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {Calm} from "../../ansible/roles/web-app-weather/files/javascript/render/calm.js";
+import {Calm} from "../../roles/web-app-weather/files/javascript/render/calm.js";
 
 const BUDGET = 25;
 

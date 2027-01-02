@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import * as weather from "../ansible/roles/web-app-weather/files/javascript/weather.mjs";
+import * as weather from "../roles/web-app-weather/files/javascript/weather.mjs";
 import {rainyNoon, recorded} from "./support/berlin.mjs";
 
 const PROVIDERS = ["open-meteo", "brightsky", "openweathermap"];

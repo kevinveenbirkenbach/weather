@@ -16,6 +16,8 @@ WEATHER_RATE_ZONE: "weather_cells"
 WEATHER_FRESH: "15m"
 WEATHER_BROWSER_FRESH: "5m"
 WEATHER_STALE_LIMIT: 10800
+WEATHER_ROUND_ZONE: "weather_rounds"
+WEATHER_ROUND_START: 30
 WEATHER_PROVIDER_HEADER: >-
   {{ lookup('file', WEATHER_SOURCE ~ '/ask.js') | regex_search('PROVIDER_HEADER = "([^"]+)"', '\1') | first }}
 WEATHER_HEADERS: "{{ {WEATHER_PROVIDER_HEADER: '$weather_provider'} }}"

@@ -6,8 +6,8 @@ import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const address = new URL(process.env.APP_BASE_URL);
-const role = process.env.WEATHER_ROLE_DIR || fileURLToPath(new URL("../../ansible/roles/web-app-weather/", import.meta.url));
-const answers = fileURLToPath(new URL("../../ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/", import.meta.url));
+const role = process.env.WEATHER_ROLE_DIR || fileURLToPath(new URL("../../roles/web-app-weather/", import.meta.url));
+const answers = fileURLToPath(new URL("../../roles/web-app-weather/tests/e2e/playwright/fixtures/berlin/", import.meta.url));
 const support = fileURLToPath(new URL("../support/", import.meta.url));
 const cosmos = join(process.env.COSMOS_DIR, "ansible/roles/web-app-cst-cosmos/files");
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json" };

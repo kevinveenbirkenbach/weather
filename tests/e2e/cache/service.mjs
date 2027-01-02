@@ -21,6 +21,7 @@ function reply(order, { request, response, service, count }) {
     answer: () => json(response, 200, { ...service.body, answer: count }, { "set-cookie": "visitor=1", link: `<${own}>`, "x-echo": own }),
     cut: () => request.socket.destroy(),
     fail: () => json(response, 503, { error: own }),
+    limit: () => json(response, 429, { error: own }),
     refuse: () => json(response, 401, { cod: 401, message: own }),
     redirect: () => json(response, 302, { moved: own }, { location: own }),
   };

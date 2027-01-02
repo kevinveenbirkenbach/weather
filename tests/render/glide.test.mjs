@@ -1,8 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {advance, glide, levelsOf, settle, still} from "../../ansible/roles/web-app-weather/files/javascript/weather.mjs";
-import {AirPainter} from "../../ansible/roles/web-app-weather/files/javascript/render/air/painter.js";
-import {Sight} from "../../ansible/roles/web-app-weather/files/javascript/sky/sight.js";
+import {advance, glide, levelsOf, settle, still} from "../../roles/web-app-weather/files/javascript/weather.mjs";
+import {AirPainter} from "../../roles/web-app-weather/files/javascript/render/air/painter.js";
+import {Sight} from "../../roles/web-app-weather/files/javascript/sky/sight.js";
 import {momentAt, stamps, viewAt} from "../support/air.mjs";
 import {STATES} from "../support/cases.mjs";
 import {paper} from "../support/paper.mjs";

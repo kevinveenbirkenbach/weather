@@ -22,7 +22,7 @@ services:
         aliases: [api.open-meteo.com, customer-api.open-meteo.com, api.brightsky.dev, api.openweathermap.org]
     volumes:
       - ./service.mjs:/service/service.mjs:ro
-      - ../../../ansible/roles/web-app-weather/tests/e2e/playwright/fixtures/berlin:/service/answers:ro
+      - ../../../roles/web-app-weather/tests/e2e/playwright/fixtures/berlin:/service/answers:ro
       - ../build/cache/tls:/tls:ro
     healthcheck:
       test: [CMD, nc, -z, 127.0.0.1, "443"]

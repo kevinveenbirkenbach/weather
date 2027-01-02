@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {TARGET, cells, country, generate, listing, verified} from "../tools/cells.mjs";
-import * as weather from "../ansible/roles/web-app-weather/files/javascript/weather.mjs";
+import * as weather from "../roles/web-app-weather/files/javascript/weather.mjs";
 
 const square = (west, south, east, north) => [[west, south], [east, south], [east, north], [west, north], [west, south]];
 const polygon = (...rings) => ({type: "Polygon", coordinates: rings});
